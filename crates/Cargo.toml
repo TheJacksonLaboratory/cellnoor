@@ -14,7 +14,7 @@ aide = { version = "0.16.0-alpha.4", features = [
     "redoc",
     "skip_serializing_defaults",
 ] }
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 axum = { version = "0.8.9", default-features = false, features = [
     # Unfortunately http1 is required for the UI backend to communicate over unix socket with the API :) JavaScript is so advanced!
     "http1",
@@ -28,7 +28,7 @@ axum = { version = "0.8.9", default-features = false, features = [
 axum-extra = { version = "0.12.6", default-features = false, features = [
     "cookie",
 ] }
-bytes = { version = "1.12.1" }
+bytes = { version = "1.12.2" }
 camino = { version = "1.2.6" }
 config = { version = "0.15.27", default-features = false }
 csv = { version = "1.4.0" }
@@ -51,13 +51,13 @@ pretty_assertions = { version = "1.4.1" }
 proc-macro2 = { version = "1.0.107" }
 quote = { version = "1.0.47" }
 rand = { version = "0.10.3" }
-regex = { version = "1.13.1" }
+regex = { version = "1.13.2" }
 reqwest = { version = "0.13.5", features = ["multipart"] }
 schemars = { version = "1.2.3", features = ["jiff02", "uuid1"] }
 secrecy = { version = "0.10.3", features = ["serde"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154" }
-sha2 = { version = "0.11.1" }
+sha2 = { version = "0.11.2" }
 sha3 = { version = "0.12.0" }
 strum = { version = "0.28.0", features = ["derive"] }
 syn = { version = "3.0.9", default-features = false, features = [
@@ -74,8 +74,8 @@ tracing-subscriber = { version = "0.3.23", default-features = false, features = 
     "registry",
     "std",
 ] }
-uuid = { version = "1.29.0", features = ["serde"] }
-zstd = { version = "0.14.3" }
+uuid = { version = "1.29.3", features = ["serde"] }
+zstd = { version = "0.14.5" }
 
 [workspace.lints.clippy]
 missing_errors_doc = "allow"
