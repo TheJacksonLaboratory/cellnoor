@@ -134,12 +134,12 @@ services:
       CELLNOOR_CADDY__STATIC_FILES_DIR: *static_files_dir
       CELLNOOR_CADDY__UI_DIR: *ui_dir
     restart: always
-    cap_add:
-      - NET_ADMIN
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+    # cap_add:
+    #   - NET_ADMIN
+    # ports:
+    #   - "80:80"
+    #   - "443:443"
+    #   - "443:443/udp"
     volumes:
       [
         ./caddy:/etc/caddy,

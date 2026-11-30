@@ -17,5 +17,12 @@ services:
     healthcheck:
       start_period: 5m
   caddy:
+    cap_add:
+      - NET_ADMIN
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
     environment:
-      CELLNOOR_CADDY__PUBLIC_BASE_URL: ${CELLNOOR_PUBLIC_BASE_URL}
+      CELLNOOR_CADDY__ADDRESS: ${CELLNOOR_PUBLIC_BASE_URL}
+      CELLNOOR_CADDY__API_ADDRESS: api.${CELLNOOR_PUBLIC_BASE_URL}
