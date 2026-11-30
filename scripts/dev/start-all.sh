@@ -30,6 +30,7 @@ set +o allexport
 
 # Common configuration parameters
 host="cellnoor.localhost"
+export CELLNOOR_PUBLIC_BASE_URL="$host"
 auth_secret=$(openssl rand -base64 32)
 db_host="localhost"
 db_name="postgres"
@@ -57,7 +58,8 @@ export CELLNOOR_API__STATIC_FILES_DIR="$static_files_dir"
 export CELLNOOR_API__LISTEN_ON="$sockets/api.sock"
 
 # Caddy configuration
-export CELLNOOR_CADDY__PUBLIC_BASE_URL="$host"
+export CELLNOOR_CADDY__ADDRESS="$host"
+export CELLNOOR_CADDY__API_ADDRESS="api.$host"
 export CELLNOOR_CADDY__API_SOCKET="$CELLNOOR_API__LISTEN_ON"
 export CELLNOOR_CADDY__AUTH_SOCKET="$CELLNOOR_AUTH__UNIX_DOMAIN_SOCKET"
 export CELLNOOR_CADDY__STATIC_FILES_DIR="$static_files_dir"
