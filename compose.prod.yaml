@@ -6,20 +6,3 @@ services:
   cellnoor-api:
     environment:
       CELLNOOR_API__MAX_DB_POOL_SIZE: "4"
-  caddy:
-    ports:
-      - "127.0.0.1:${CELLNOOR_PORT}:${CELLNOOR_PORT}"
-    environment:
-      CELLNOOR_CADDY__ADDRESS: http://${CELLNOOR_PUBLIC_BASE_URL:?}:${CELLNOOR_PORT}
-      CELLNOOR_CADDY__API_ADDRESS: http://api.${CELLNOOR_PUBLIC_BASE_URL:?}:${CELLNOOR_PORT}
-      # CELLNOOR_CADDY__TLS_SETTINGS: tls /run/secrets/tls_certificate /run/secrets/tls_key
-
-    # In production, TLS is terminated before traffic reaches this app, so we don't give caddy any TLS stuff
-    # secrets:
-    #   - tls_certificate
-    #   - tls_key
-# secrets:
-#   tls_certificate:
-#     file: ${CELLNOOR_TLS_CERTIFICATE_PATH}
-#   tls_key:
-#     file: ${CELLNOOR_TLS_KEY_PATH}
