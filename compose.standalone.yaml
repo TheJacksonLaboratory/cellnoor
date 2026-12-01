@@ -1,0 +1,21 @@
+# Use with compose.prod.yaml when cellnoor's caddy serves the public hostname and terminates TLS itself
+services:
+  caddy:
+    cap_add:
+      - NET_ADMIN
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      CELLNOOR_CADDY__ADDRESS: ${CELLNOOR_PUBLIC_BASE_URL:?}
+      CELLNOOR_CADDY__API_ADDRESS: api.${CELLNOOR_PUBLIC_BASE_URL:?}
+      CELLNOOR_CADDY__TLS_SETTINGS: tls /run/secrets/tls_certificate /run/secrets/tls_key
+    secrets:
+      - tls_certificate
+      - tls_key
+secrets:
+  tls_certificate:
+    file: ${CELLNOOR_TLS_CERTIFICATE_PATH:?}
+  tls_key:
+    file: ${CELLNOOR_TLS_KEY_PATH:?}

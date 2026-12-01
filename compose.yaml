@@ -1,6 +1,7 @@
-# This is the base compose file. Merge this with one of compose.dev.yaml of compose.prod.yaml to produce a running
-# application with the following command:
+# This is the base compose file. Merge this with compose.dev.yaml, or with compose.prod.yaml and one of
+# compose.proxied.yaml or compose.standalone.yaml, to produce a running application. For example:
 # docker compose --file compose.yaml --file compose.dev.yaml
+# docker compose --file compose.yaml --file compose.prod.yaml --file compose.proxied.yaml
 
 # Shared resources
 volumes:

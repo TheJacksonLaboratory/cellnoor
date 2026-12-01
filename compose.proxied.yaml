@@ -1,0 +1,8 @@
+# Use with compose.prod.yaml when a reverse proxy on the same host terminates TLS and forwards to CELLNOOR_PORT
+services:
+  caddy:
+    ports:
+      - "127.0.0.1:${CELLNOOR_PORT:?}:80"
+    environment:
+      CELLNOOR_CADDY__ADDRESS: http://${CELLNOOR_PUBLIC_BASE_URL:?}:80
+      CELLNOOR_CADDY__API_ADDRESS: http://api.${CELLNOOR_PUBLIC_BASE_URL:?}:80
