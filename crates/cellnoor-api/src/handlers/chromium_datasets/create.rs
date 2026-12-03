@@ -14,7 +14,6 @@ use cellnoor_types::{
     chromium_dataset::{
         ChromiumDatasetDetailed, ChromiumDatasetField, NewChromiumDataset, NewChromiumDatasetRecord,
     },
-    nonempty::NonemptyString,
 };
 use uuid::Uuid;
 
