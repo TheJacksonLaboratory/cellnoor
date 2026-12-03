@@ -48,24 +48,3 @@ The FASTA source for `vdj_GRCh38_alts_ensembl` comes from `input_fasta_files` in
 ### Motifs
 
 The `motifs_url` in `refdata-cellranger-arc-GRCh38-2024-A.json` is the `motifs_url` in the 10x build script for that package. See the [build notes for Cell Ranger ARC reference packages](https://www.10xgenomics.com/support/software/cell-ranger-arc/downloads/ref-build-steps).
-
-## `calJac240_pri.json`
-
-This package was built in-house from the common marmoset assembly described in [A Complete Genome for the Common Marmoset](https://doi.org/10.64898/2026.03.25.713844), before that paper was published.
-
-| Field | Value | Source |
-| --- | --- | --- |
-| `assembly_name` | `calJac240_pri` | [NCBI Datasets record for GCA_049354715.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_049354715.1/) |
-| `assembly_accession` | `GCA_049354715.1` | `input_fasta_files` in `reference.json` is `GCA_049354715.1_calJac240_pri_chr.fa` |
-| `annotation_source` | `CAT` | Column 2 of `genes/genes.gtf.gz` in the package is `CAT` |
-| `annotation_release` | none | The annotation was received before publication and has no release |
-
-The `build_notes` text rests on these observations of the package:
-
-- `fasta/genome.fa.fai` lists 24 sequences, named `chr1` to `chr22`, `chrX` and `chrY`. The lengths of `chr1`, `chr2`, `chr3`, `chr22`, `chrX` and `chrY` equal the lengths NCBI reports for GCA_049354715.1.
-- NCBI names these sequences `CM111785.1` and so on. The statement that the sequences were renamed is inferred from this difference and from the `_chr` suffix of the FASTA file name. Nobody recorded the renaming step.
-- The NCBI record has no mitochondrial sequence, and neither does the package.
-- The header of `genes/genes.gtf.gz` says the file was converted from GFF by AGAT.
-- The [UCSC description of the CAT gene track](https://hgdownload.soe.ucsc.edu/hubs/GCA/049/354/715/GCA_049354715.1/contrib/T2T-marmoset/html/genes.html) credits the annotation to the authors of the paper.
-
-The `source_urls` are the NCBI Datasets record, the [UCSC Genome Browser page for the assembly](https://genome.ucsc.edu/h/GCA_049354715.1) and the DOI of the paper.

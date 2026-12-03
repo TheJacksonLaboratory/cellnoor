@@ -9122,7 +9122,7 @@ export interface components {
             name: string;
         };
         ReferenceGenome: {
-            annotation_release?: string | null;
+            annotation_release: string;
             annotation_source: string;
             assembly_accession: string;
             assembly_name: string;

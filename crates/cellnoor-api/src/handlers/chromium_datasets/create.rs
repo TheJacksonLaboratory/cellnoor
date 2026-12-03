@@ -397,7 +397,7 @@ pub(crate) mod test {
         let reference_package_ids: Vec<_> =
             dataset.reference_packages.iter().map(|p| p.id).collect();
 
-        assert_eq!(reference_package_ids, [gene_expression, vdj]);
+        assert_eq!(reference_package_ids, [vdj, gene_expression]);
         assert_eq!(dataset.probe_set, Some(probe_set));
     }
 

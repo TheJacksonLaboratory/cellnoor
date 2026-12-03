@@ -80,7 +80,7 @@ impl Insert for NewReferencePackage {
 
 #[cfg(any(test, feature = "dev"))]
 pub(crate) const GENE_EXPRESSION_REFERENCE_PACKAGE: &str =
-    include_str!("test-data/calJac240_pri.json");
+    include_str!("test-data/refdata-gex-GRCh38_and_GRCm39-2024-A.json");
 
 #[cfg(test)]
 pub(crate) const VDJ_REFERENCE_PACKAGE: &str =
@@ -89,10 +89,6 @@ pub(crate) const VDJ_REFERENCE_PACKAGE: &str =
 #[cfg(test)]
 pub(crate) const ARC_REFERENCE_PACKAGE: &str =
     include_str!("test-data/refdata-cellranger-arc-GRCh38-2024-A.json");
-
-#[cfg(test)]
-pub(crate) const TWO_GENOME_REFERENCE_PACKAGE: &str =
-    include_str!("test-data/refdata-gex-GRCh38_and_GRCm39-2024-A.json");
 
 #[cfg(any(test, feature = "dev"))]
 pub(crate) async fn insert_test_reference_package(
@@ -135,8 +131,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{
-        ARC_REFERENCE_PACKAGE, GENE_EXPRESSION_REFERENCE_PACKAGE, TWO_GENOME_REFERENCE_PACKAGE,
-        VDJ_REFERENCE_PACKAGE, insert_reference_package, insert_test_reference_package,
+        ARC_REFERENCE_PACKAGE, GENE_EXPRESSION_REFERENCE_PACKAGE, VDJ_REFERENCE_PACKAGE, insert_reference_package, insert_test_reference_package,
         renamed_test_reference_package,
     };
     use crate::{db::DbError, state::dev_util::db_client_as_admin};
@@ -150,7 +145,6 @@ mod tests {
             GENE_EXPRESSION_REFERENCE_PACKAGE,
             VDJ_REFERENCE_PACKAGE,
             ARC_REFERENCE_PACKAGE,
-            TWO_GENOME_REFERENCE_PACKAGE,
         ] {
             insert_test_reference_package(&tx, package).await.unwrap();
         }
@@ -175,6 +169,17 @@ mod tests {
         package
     }
 
+    fn custom_test_reference_package() -> Value {
+        let mut package = renamed_test_reference_package(GENE_EXPRESSION_REFERENCE_PACKAGE);
+        package["provenance"] = json!({
+            "provider": "custom",
+            "build_notes": "added eGFP to the GRCh38 FASTA and GTF",
+            "source_urls": ["https://ftp.ensembl.org/pub/release-109/"]
+        });
+
+        package
+    }
+
     // A saved package has a column for every provider's provenance, so the ones
     // that don't belong to its provider are null
     #[tokio::test(flavor = "multi_thread")]
@@ -182,8 +187,10 @@ mod tests {
         let mut client = db_client_as_admin().await;
         let tx = client.begin().await.unwrap();
 
-        for package in [ARC_REFERENCE_PACKAGE, GENE_EXPRESSION_REFERENCE_PACKAGE] {
-            let new = renamed_test_reference_package(package);
+        for new in [
+            renamed_test_reference_package(ARC_REFERENCE_PACKAGE),
+            custom_test_reference_package(),
+        ] {
 
             let inserted =
                 insert_reference_package(&tx, &serde_json::from_value(new.clone()).unwrap())
@@ -202,16 +209,16 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn genomes_must_match_reference_json() {
-        let mut misnamed = renamed_test_reference_package(TWO_GENOME_REFERENCE_PACKAGE);
+        let mut misnamed = renamed_test_reference_package(GENE_EXPRESSION_REFERENCE_PACKAGE);
         misnamed["genomes"][1]["name"] = json!("mm10");
 
-        let mut wrong_case = renamed_test_reference_package(TWO_GENOME_REFERENCE_PACKAGE);
+        let mut wrong_case = renamed_test_reference_package(GENE_EXPRESSION_REFERENCE_PACKAGE);
         wrong_case["genomes"][0]["name"] = json!("grch38");
 
-        let mut reordered = renamed_test_reference_package(TWO_GENOME_REFERENCE_PACKAGE);
+        let mut reordered = renamed_test_reference_package(GENE_EXPRESSION_REFERENCE_PACKAGE);
         reordered["genomes"].as_array_mut().unwrap().reverse();
 
-        let mut missing = renamed_test_reference_package(TWO_GENOME_REFERENCE_PACKAGE);
+        let mut missing = renamed_test_reference_package(GENE_EXPRESSION_REFERENCE_PACKAGE);
         missing["genomes"].as_array_mut().unwrap().pop();
 
         let mut duplicated = renamed_test_reference_package(GENE_EXPRESSION_REFERENCE_PACKAGE);
@@ -239,12 +246,10 @@ mod tests {
         let mut tenx_with_build_notes = renamed_test_reference_package(ARC_REFERENCE_PACKAGE);
         tenx_with_build_notes["provenance"]["build_notes"] = json!("added eGFP");
 
-        let mut custom_without_build_notes =
-            renamed_test_reference_package(GENE_EXPRESSION_REFERENCE_PACKAGE);
+        let mut custom_without_build_notes = custom_test_reference_package();
         custom_without_build_notes["provenance"]["build_notes"] = Value::Null;
 
-        let mut custom_without_source_urls =
-            renamed_test_reference_package(GENE_EXPRESSION_REFERENCE_PACKAGE);
+        let mut custom_without_source_urls = custom_test_reference_package();
         custom_without_source_urls["provenance"]["source_urls"] = json!([]);
 
         let mut provenance_outside_its_key = renamed_test_reference_package(ARC_REFERENCE_PACKAGE);
