@@ -1,49 +1,59 @@
-create table reference_package (
-    package_name case_insensitive_text primary key,
-    genome_assembly case_insensitive_text not null,
-    tenx_reference_version case_insensitive_text,
-    assembly_source case_insensitive_text not null,
-    assembly_release case_insensitive_text not null,
-    annotation_source case_insensitive_text not null,
-    annotation_release case_insensitive_text not null
+create type reference_genome as (
+    -- The name passed to `mkref --genome`
+    name case_insensitive_text,
+    assembly_name case_insensitive_text,
+    assembly_accession text,
+    annotation_source case_insensitive_text,
+    annotation_release case_insensitive_text
 );
 
-insert into reference_package (
-    package_name,
-    genome_assembly,
-    tenx_reference_version,
-    assembly_source,
-    assembly_release,
-    annotation_source,
-    annotation_release
-) values
--- https://www.10xgenomics.com/support/software/cell-ranger/latest/release-notes/cr-reference-release-notes
-('refdata-gex-GRCh38-2024-A', 'GRCh38', '2024-A', 'Ensembl', '109', 'GENCODE', 'v44'),
-('refdata-gex-GRCm39-2024-A', 'GRCm39', '2024-A', 'Ensembl', '110', 'GENCODE', 'vM33'),
-('refdata-gex-mRatBN7-2-2024-A', 'mRatBN7.2', '2024-A', 'Ensembl', '110', 'Ensembl', '110'),
-(
-    'refdata-gex-GRCh38_and_GRCm39-2024-A',
-    'GRCh38_and_GRCm39',
-    '2024-A',
-    'Ensembl',
-    '109_and_110',
-    'GENCODE',
-    'v44_and_vM33'
-),
+create type reference_package_provider as enum ('tenx_genomics', 'custom');
 
--- https://www.10xgenomics.com/support/software/cell-ranger/downloads/prebuilt-vdj-references
-('refdata-cellranger-vdj-GRCh38-alts-ensembl-7.1.0', 'GRCh38', 'alts-ensembl-7.1.0', 'Ensembl', '94', 'Ensembl', '94'),
-('refdata-cellranger-vdj-GRCm38-alts-ensembl-7.0.0', 'GRCm38', 'alts-ensembl-7.0.0', 'Ensembl', '94', 'Ensembl', '94'),
+create table reference_package (
+    id uuid primary key default uuidv7(),
+    name case_insensitive_text unique not null,
+    provider reference_package_provider not null,
+    reference_json jsonb not null,
+    genomes reference_genome[] not null,
+    motifs_url text,
+    download_url text,
+    build_notes case_insensitive_text,
+    source_urls text[],
 
--- https://www.10xgenomics.com/support/software/cell-ranger-arc/downloads#reference-downloads and
--- https://www.10xgenomics.com/support/software/cell-ranger-arc/downloads/ref-build-steps#ref-2024-a
-('refdata-cellranger-arc-GRCh38-2024-A', 'GRCh38', '2024-A', 'Ensembl', '109', 'GENCODE', 'v44'),
-('refdata-cellranger-arc-GRCm39-2024-A', 'GRCm39', '2024-A', 'Ensembl', '110', 'GENCODE', 'vM33'),
+    -- "genomes" in reference.json is a list for gene expression and ARC packages, but a string for V(D)J packages, and
+    -- `[*]` reads both. The names are compared as jsonb because jsonb strings are only equal when they are identical,
+    -- whereas `name` has a case-insensitive collation
+    constraint genomes_match_reference_json check (
+        jsonb_path_query_array(to_jsonb(genomes), '$[*].name')
+        = jsonb_path_query_array(reference_json, '$.genomes[*]')
+    ),
+    constraint provenance_matches_provider check (
+        case provider
+            when 'tenx_genomics' then download_url is not null and build_notes is null and source_urls is null
+            when 'custom' then
+                download_url is null and build_notes is not null and coalesce(cardinality(source_urls), 0) > 0
+        end
+    )
+);
 
--- https://www.10xgenomics.com/support/software/cell-ranger-arc/latest/release-notes/reference-release-notes and
--- https://www.10xgenomics.com/support/software/cell-ranger-arc/downloads/ref-build-steps#ref-2020-a
-('refdata-cellranger-arc-GRCh38-2020-A-2.0.0', 'GRCh38', '2020-A-2.0.0', 'Ensembl', '98', 'GENCODE', 'v32'),
-('refdata-cellranger-arc-mm10-2020-A-2.0.0', 'mm10', '2020-A-2.0.0', 'Ensembl', '98', 'GENCODE', 'vM23');
+create table probe_set (
+    id uuid primary key default uuidv7(),
+    panel_name case_insensitive_text unique not null,
+    panel_type case_insensitive_text not null,
+    reference_genome case_insensitive_text not null,
+    reference_version case_insensitive_text,
+    file_format case_insensitive_text not null,
+    download_url text,
+    build_notes case_insensitive_text,
+
+    -- 10x Genomics sets "#panel_type=predesigned" in the probe sets it provides
+    constraint provenance_matches_panel_type check (
+        case
+            when panel_type = 'predesigned' then download_url is not null and build_notes is null
+            else download_url is null and build_notes is not null
+        end
+    )
+);
 
 create table chromium_data_processing_pipeline (
     pipeline_name case_insensitive_text not null,
@@ -78,14 +88,20 @@ create table chromium_dataset (
     id uuid primary key default uuidv7(),
     name case_insensitive_text not null,
     delivered_at timestamptz not null,
-    reference_package_name case_insensitive_text references reference_package not null,
     pipeline_name case_insensitive_text not null,
     pipeline_command case_insensitive_text not null,
     pipeline_version case_insensitive_text not null,
+    probe_set_id uuid references probe_set,
     additional_data jsonb,
 
     unique (id, delivered_at),
     foreign key (pipeline_name, pipeline_command, pipeline_version) references chromium_data_processing_pipeline
+);
+
+create table chromium_dataset_reference_package (
+    dataset_id uuid references chromium_dataset on delete cascade not null,
+    reference_package_id uuid references reference_package not null,
+    primary key (dataset_id, reference_package_id)
 );
 
 -- We don't actually store the content of the files in the database, just the path, so we can do permissions checks.

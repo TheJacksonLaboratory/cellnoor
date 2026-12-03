@@ -1,0 +1,5 @@
+#probe_set_file_format=3.0
+#panel_name={panel_name}
+#panel_type=predesigned
+#reference_genome=GRCh38
+#reference_version=2024-A

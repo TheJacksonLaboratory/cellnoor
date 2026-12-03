@@ -74,6 +74,7 @@ tracing-subscriber = { version = "0.3.23", default-features = false, features = 
     "registry",
     "std",
 ] }
+url = "2.5.9"
 uuid = { version = "1.29.0", features = ["serde"] }
 zstd = { version = "0.14.3" }
 

@@ -29,17 +29,29 @@ insert into resource_table (resource, entity_tables, child_tables) values
     'chromium_experimental_data',
     '{suspension, suspension_pool, chromium_run, cdna, library}',
     '{
-        suspension_measurement, suspension_preparer,
-        suspension_pooling, suspension_pool_measurement, suspension_pool_preparer,
-        gem_well, chip_loading,
-        cdna_measurement, cdna_preparer,
-        library_measurement, library_preparer
+        suspension_measurement,
+        suspension_preparer,
+        suspension_pooling,
+        suspension_pool_measurement,
+        suspension_pool_preparer,
+        gem_well,
+        chip_loading,
+        cdna_measurement,
+        cdna_preparer,
+        library_measurement,
+        library_preparer
     }'
 ),
+('reference_data', '{reference_package, probe_set}', '{}'),
 (
     'chromium_dataset',
     '{chromium_dataset}',
-    '{chromium_dataset_raw_file, chromium_dataset_parsed_file, chromium_dataset_library}'
+    '{
+        chromium_dataset_raw_file,
+        chromium_dataset_parsed_file,
+        chromium_dataset_library,
+        chromium_dataset_reference_package
+    }'
 );
 
 -- Everyone reads, and staff write with the permission. The tables skipped here have rules for non-staff too, so their
@@ -83,6 +95,11 @@ do $$
         end loop;
     end;
 $$;
+
+-- We actually don't want reference packages or probe-sets to be updated so that you can't change the reference package
+-- to be incorrect for that dataset
+drop policy can_update on reference_package;
+drop policy can_update on probe_set;
 
 -- The admin may do anything to every resource
 -- noqa: disable=AL03

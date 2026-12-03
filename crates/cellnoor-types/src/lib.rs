@@ -5,6 +5,7 @@
 pub use relation::Relation;
 pub use simple_links::SimpleLinks;
 
+pub mod absolute_url;
 pub mod account;
 pub mod api_key;
 pub mod bot_account;
@@ -22,6 +23,7 @@ pub mod nucleic_acid_measurement;
 pub mod permission;
 pub mod person;
 pub mod positive;
+pub mod probe_set;
 pub mod project;
 pub mod query;
 pub mod reference_package;
