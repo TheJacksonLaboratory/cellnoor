@@ -131,8 +131,8 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{
-        ARC_REFERENCE_PACKAGE, GENE_EXPRESSION_REFERENCE_PACKAGE, VDJ_REFERENCE_PACKAGE, insert_reference_package, insert_test_reference_package,
-        renamed_test_reference_package,
+        ARC_REFERENCE_PACKAGE, GENE_EXPRESSION_REFERENCE_PACKAGE, VDJ_REFERENCE_PACKAGE,
+        insert_reference_package, insert_test_reference_package, renamed_test_reference_package,
     };
     use crate::{db::DbError, state::dev_util::db_client_as_admin};
 
@@ -191,7 +191,6 @@ mod tests {
             renamed_test_reference_package(ARC_REFERENCE_PACKAGE),
             custom_test_reference_package(),
         ] {
-
             let inserted =
                 insert_reference_package(&tx, &serde_json::from_value(new.clone()).unwrap())
                     .await
