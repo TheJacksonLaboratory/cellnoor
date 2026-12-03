@@ -64,7 +64,7 @@ pub struct ReferenceGenome {
     pub assembly_name: NonemptyString,
     pub assembly_accession: AssemblyAccession,
     pub annotation_source: NonemptyString,
-    pub annotation_release: Option<NonemptyString>,
+    pub annotation_release: NonemptyString,
 }
 
 #[sql_enum]
