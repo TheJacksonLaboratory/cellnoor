@@ -1,0 +1,39 @@
+{
+    "name": "calJac240_pri",
+    "reference_json": {
+        "fasta_hash": "191096daeb92ac98a31f4231cce89c7c7def0228",
+        "genomes": [
+            "calJac240_pri_t2t_marmoset"
+        ],
+        "gtf_hash.gz": "8be0dbd13556d405fcb656583d676bbebc61481a",
+        "input_fasta_files": [
+            "GCA_049354715.1_calJac240_pri_chr.fa"
+        ],
+        "input_gtf_files": [
+            "marmoset_10x.gtf"
+        ],
+        "mem_gb": 16,
+        "mkref_version": "cellranger-9.0.1",
+        "threads": 2,
+        "version": null
+    },
+    "genomes": [
+        {
+            "name": "calJac240_pri_t2t_marmoset",
+            "assembly_name": "calJac240_pri",
+            "assembly_accession": "GCA_049354715.1",
+            "annotation_source": "CAT",
+            "annotation_release": null
+        }
+    ],
+    "motifs_url": null,
+    "provenance": {
+        "provider": "custom",
+        "build_notes": "FASTA: GenBank GCA_049354715.1, sequences renamed to chr1-chr22, chrX, chrY. No mitochondrial sequence. GTF: pre-publication CAT annotation (GFF3) from the T2T marmoset consortium, converted to GTF with AGAT. Built with `cellranger mkref` 9.0.1.",
+        "source_urls": [
+            "https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_049354715.1/",
+            "https://genome.ucsc.edu/h/GCA_049354715.1",
+            "https://doi.org/10.64898/2026.03.25.713844"
+        ]
+    }
+}

@@ -27,7 +27,9 @@ pub mod multiplexing_tags;
 pub mod people;
 pub(crate) mod permissions;
 pub(crate) mod preparers;
+pub mod probe_sets;
 pub mod projects;
+pub mod reference_packages;
 #[cfg(test)]
 mod security_tests;
 pub mod specimens;

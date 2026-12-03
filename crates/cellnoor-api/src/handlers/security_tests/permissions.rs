@@ -25,7 +25,14 @@ use crate::{
             index_permissions::select_people_with_permissions, update::update_person_by_id,
         },
         permissions::{grant_permissions, revoke_permissions},
+        probe_sets::create::{
+            NewProbeSet, insert_probe_set, insert_test_probe_set, test_probe_set_csv,
+        },
         projects::{create::insert_test_project, index_detailed::select_projects_detailed},
+        reference_packages::create::{
+            GENE_EXPRESSION_REFERENCE_PACKAGE, insert_reference_package,
+            insert_test_reference_package, renamed_test_reference_package,
+        },
         security_tests::rls::specimen::get_user_id_from_specimen,
         specimens::{
             create::insert_test_specimen_and_project, index_detailed::select_specimens_detailed,
@@ -247,6 +254,86 @@ async fn nonstaff_cannot_write_even_with_permission() {
         insert_test_institution(&tx, |_| ()).await.unwrap_err(),
         DbError::PermissionDenied { .. }
     );
+}
+
+async fn try_to_insert_reference_data(user_id: Uuid) -> [Result<(), DbError>; 2] {
+    let mut client = db_client_as_user(user_id).await;
+
+    // Each attempt needs its own transaction because a failure aborts it
+    let tx = client.begin().await.unwrap();
+    let package = renamed_test_reference_package(GENE_EXPRESSION_REFERENCE_PACKAGE);
+    let package_result = insert_reference_package(&tx, &serde_json::from_value(package).unwrap())
+        .await
+        .map(drop);
+    drop(tx);
+
+    let tx = client.begin().await.unwrap();
+    let probe_set = NewProbeSet::from_test_csv(&test_probe_set_csv(&Uuid::new_v4().to_string()));
+    let probe_set_result = insert_probe_set(&tx, &probe_set).await.map(drop);
+
+    [package_result, probe_set_result]
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_staff_with_permission_can_insert_reference_data() {
+    let may_create = may(Resource::ReferenceData, &[Action::Create]);
+
+    let nonstaff_with_permission = create_test_user_with(false, may_create.clone()).await;
+    let staff_without_permission = create_test_user_with(true, Vec::new()).await;
+    let staff_with_permission = create_test_user_with(true, may_create).await;
+
+    for user_id in [nonstaff_with_permission, staff_without_permission] {
+        for result in try_to_insert_reference_data(user_id).await {
+            assert_matches!(result, Err(DbError::PermissionDenied { .. }));
+        }
+    }
+
+    for result in try_to_insert_reference_data(staff_with_permission).await {
+        result.unwrap();
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn everyone_can_read_reference_data() {
+    let mut admin = db_client_as_admin().await;
+    let tx = admin.begin().await.unwrap();
+
+    insert_test_reference_package(&tx, GENE_EXPRESSION_REFERENCE_PACKAGE)
+        .await
+        .unwrap();
+    insert_test_probe_set(&tx).await.unwrap();
+
+    tx.commit().await.unwrap();
+
+    let mut client = db_client_as_user(create_test_user().await).await;
+    let tx = client.begin().await.unwrap();
+
+    for table in ["reference_package", "probe_set"] {
+        assert_ne!(count_rows(&tx, table).await, 0, "{table}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn nobody_can_update_reference_data() {
+    let mut admin = db_client_as_admin().await;
+    let tx = admin.begin().await.unwrap();
+
+    insert_test_reference_package(&tx, GENE_EXPRESSION_REFERENCE_PACKAGE)
+        .await
+        .unwrap();
+    insert_test_probe_set(&tx).await.unwrap();
+
+    for (table, column) in [("reference_package", "name"), ("probe_set", "panel_name")] {
+        let n_updated = tx
+            .execute(&Sql::new(
+                &format!("update {table} set {column} = 'renamed'"),
+                Vec::new(),
+            ))
+            .await
+            .unwrap();
+
+        assert_eq!(n_updated, 0, "{table}");
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]

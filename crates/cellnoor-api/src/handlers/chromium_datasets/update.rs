@@ -1,6 +1,13 @@
+use aide::{
+    OperationOutput,
+    generate::GenContext,
+    openapi::{Operation, Response as OpenApiResponse, StatusCode as OpenApiStatusCode},
+};
 use axum::{
     Json,
     extract::{Path, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
 };
 use cellnoor_types::chromium_dataset::{ChromiumDatasetDetailed, ChromiumDatasetUpdate};
 use uuid::Uuid;
@@ -8,16 +15,58 @@ use uuid::Uuid;
 use crate::{
     auth::AuthUser,
     db::{self, DbError},
-    handlers::{IdParam, chromium_datasets::show::select_chromium_dataset_by_id},
+    error::error_response,
+    handlers::{
+        IdParam,
+        chromium_datasets::{
+            create::any_reference_package_lacks_required_motifs,
+            show::select_chromium_dataset_by_id,
+        },
+        specific_error_inferred_early_responses,
+    },
     state::AppState,
 };
+
+#[derive(Debug, Clone, thiserror::Error, serde::Serialize, schemars::JsonSchema, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum UpdateChromiumDatasetError {
+    #[error(
+        "a cellranger-arc or cellranger-atac dataset needs reference packages with a motifs_url"
+    )]
+    ReferencePackageWithoutMotifs,
+    #[serde(untagged)]
+    #[error(transparent)]
+    Db(#[from] DbError),
+}
+
+impl IntoResponse for UpdateChromiumDatasetError {
+    fn into_response(self) -> Response {
+        let status = match &self {
+            Self::ReferencePackageWithoutMotifs => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::Db(e) => e.status(),
+        };
+
+        error_response(status, self)
+    }
+}
+
+impl OperationOutput for UpdateChromiumDatasetError {
+    type Inner = Self;
+
+    fn inferred_responses(
+        ctx: &mut GenContext,
+        operation: &mut Operation,
+    ) -> Vec<(Option<OpenApiStatusCode>, OpenApiResponse)> {
+        specific_error_inferred_early_responses::<Self>(ctx, operation)
+    }
+}
 
 pub async fn update_chromium_dataset(
     State(state): State<AppState>,
     user: AuthUser,
     Path(IdParam { id }): Path<IdParam>,
     crate::extract::JsonExtractor(record): crate::extract::JsonExtractor<ChromiumDatasetUpdate>,
-) -> Result<Json<ChromiumDatasetDetailed>, DbError> {
+) -> Result<Json<ChromiumDatasetDetailed>, UpdateChromiumDatasetError> {
     state
         .in_transaction(user, async |tx| {
             update_chromium_dataset_by_id(tx, id, &record).await
@@ -29,9 +78,14 @@ async fn update_chromium_dataset_by_id(
     tx: &db::Transaction<'_>,
     id: Uuid,
     update: &ChromiumDatasetUpdate,
-) -> Result<ChromiumDatasetDetailed, DbError> {
+) -> Result<ChromiumDatasetDetailed, UpdateChromiumDatasetError> {
     tx.update(id, update).await?;
-    select_chromium_dataset_by_id(tx, id).await
+
+    if any_reference_package_lacks_required_motifs(tx, id).await? {
+        return Err(UpdateChromiumDatasetError::ReferencePackageWithoutMotifs);
+    }
+
+    Ok(select_chromium_dataset_by_id(tx, id).await?)
 }
 
 #[cfg(test)]
@@ -41,7 +95,8 @@ mod tests {
     use crate::{
         handlers::{
             chromium_datasets::{
-                create::insert_test_chromium_dataset, update::update_chromium_dataset_by_id,
+                create::insert_test_chromium_dataset,
+                update::{UpdateChromiumDatasetError, update_chromium_dataset_by_id},
             },
             chromium_runs::create::TestChromiumRunKind,
         },
@@ -62,15 +117,31 @@ mod tests {
             id: NoId,
             name: "newname".to_nonempty_string(),
             delivered_at: ds.record.delivered_at,
-            reference_package_name: ds.record.reference_package_name,
             pipeline_name: ds.record.pipeline_name,
             pipeline_command: ds.record.pipeline_command,
             pipeline_version: ds.record.pipeline_version,
-            additional_data: None,
+            probe_set_id: ds.record.probe_set_id,
+            additional_data: Some(serde_json::json!({ "key": "value" })),
         };
 
-        update_chromium_dataset_by_id(&tx, id, &update)
+        let updated = update_chromium_dataset_by_id(&tx, id, &update)
             .await
             .unwrap();
+
+        pretty_assertions::assert_eq!(updated.record.additional_data, update.additional_data);
+
+        let to_arc = ChromiumDatasetUpdate {
+            pipeline_name: "cellranger-arc".to_nonempty_string(),
+            pipeline_command: "count".to_nonempty_string(),
+            pipeline_version: "2.1.0".to_nonempty_string(),
+            ..update
+        };
+
+        pretty_assertions::assert_eq!(
+            update_chromium_dataset_by_id(&tx, id, &to_arc)
+                .await
+                .unwrap_err(),
+            UpdateChromiumDatasetError::ReferencePackageWithoutMotifs
+        );
     }
 }

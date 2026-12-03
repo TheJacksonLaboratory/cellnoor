@@ -1,0 +1,44 @@
+{
+    "name": "refdata-gex-GRCh38_and_GRCm39-2024-A",
+    "reference_json": {
+        "fasta_hash": "0eb7d7c3d1143244908bd5dfae62ccea4f5b87a7",
+        "genomes": [
+            "GRCh38",
+            "GRCm39"
+        ],
+        "gtf_hash.gz": "61812a706e7a56b028dda630d286e12e608d464b",
+        "input_fasta_files": [
+            "Homo_sapiens.GRCh38.dna.primary_assembly.fa.modified",
+            "Mus_musculus.GRCm39.dna.primary_assembly.fa.modified"
+        ],
+        "input_gtf_files": [
+            "gencode.v44.primary_assembly.annotation.gtf.filtered",
+            "gencode.vM33.primary_assembly.annotation.gtf.filtered"
+        ],
+        "mem_gb": 16,
+        "mkref_version": "8.0.0",
+        "threads": 2,
+        "version": "2024-A"
+    },
+    "genomes": [
+        {
+            "name": "GRCh38",
+            "assembly_name": "GRCh38.p13",
+            "assembly_accession": "GCA_000001405.28",
+            "annotation_source": "GENCODE",
+            "annotation_release": "44"
+        },
+        {
+            "name": "GRCm39",
+            "assembly_name": "GRCm39",
+            "assembly_accession": "GCA_000001635.9",
+            "annotation_source": "GENCODE",
+            "annotation_release": "M33"
+        }
+    ],
+    "motifs_url": null,
+    "provenance": {
+        "provider": "tenx_genomics",
+        "download_url": "https://cf.10xgenomics.com/supp/cell-exp/refdata-gex-GRCh38_and_GRCm39-2024-A.tar.gz"
+    }
+}

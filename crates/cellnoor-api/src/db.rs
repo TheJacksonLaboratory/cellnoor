@@ -48,6 +48,7 @@ mod tests {
         cdna::creation::LibraryType,
         chromium_run::creation::ocm::OcmBarcodeId,
         permission::{Action, Resource},
+        reference_package::ReferencePackageProvider,
         specimen::{
             Fixative, Species, SpecimenType, ThermalPreservationMethod,
             creation::block::BlockEmbeddingMatrix,
@@ -88,6 +89,11 @@ mod tests {
     #[tokio::test]
     async fn resource() {
         every_variant_round_trips::<Resource>("resource").await;
+    }
+
+    #[tokio::test]
+    async fn reference_package_provider() {
+        every_variant_round_trips::<ReferencePackageProvider>("reference_package_provider").await;
     }
 
     #[tokio::test]

@@ -17,6 +17,7 @@ create type resource as enum (
     'project',
     'specimen',
     'assay_constant_data',
+    'reference_data',
     'chromium_experimental_data',
     'chromium_dataset'
 );

@@ -19,7 +19,9 @@ mod institutions;
 mod libraries;
 mod multiplexing_tags;
 mod people;
+mod probe_sets;
 mod projects;
+mod reference_packages;
 mod specimens;
 mod suspension_pools;
 mod suspensions;
@@ -43,6 +45,8 @@ pub fn router() -> (OpenApi, Router<AppState>) {
         .nest("/projects", projects::router())
         .nest("/index-sets", index_sets::router())
         .nest("/10x-assays", tenx_assays::router())
+        .nest("/reference-packages", reference_packages::router())
+        .nest("/probe-sets", probe_sets::router())
         .nest("/multiplexing-tags", multiplexing_tags::router())
         .nest("/specimens", specimens::router())
         .nest("/suspensions", suspensions::router())

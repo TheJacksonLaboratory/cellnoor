@@ -17,6 +17,7 @@ pub enum Resource {
     Project,
     Specimen,
     AssayConstantData,
+    ReferenceData,
     ChromiumExperimentalData,
     ChromiumDataset,
 }
