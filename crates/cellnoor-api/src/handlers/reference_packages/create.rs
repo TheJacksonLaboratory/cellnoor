@@ -1,6 +1,5 @@
 use axum::{Json, extract::State};
 use cellnoor_types::{nonempty::NonemptyString, reference_package::ReferencePackage};
-use uuid::Uuid;
 
 use crate::{
     auth::AuthUser,

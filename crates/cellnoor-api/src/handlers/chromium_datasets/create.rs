@@ -444,7 +444,10 @@ pub(crate) mod test {
         .await
         .unwrap();
 
-        assert!(dataset.reference_packages.is_empty());
+        assert_eq!(
+            dataset.reference_packages,
+            [] as [cellnoor_types::reference_package::ReferencePackage; 0]
+        );
         assert_eq!(dataset.predesigned_probe_set, Some(predesigned.header));
         assert_eq!(dataset.custom_probe_set, Some(custom.header));
     }

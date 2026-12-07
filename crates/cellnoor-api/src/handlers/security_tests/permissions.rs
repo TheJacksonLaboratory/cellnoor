@@ -310,7 +310,11 @@ async fn everyone_can_read_reference_data() {
     let mut client = db_client_as_user(create_test_user().await).await;
     let tx = client.begin().await.unwrap();
 
-    for table in ["reference_package", "predesigned_probe_set", "custom_probe_set"] {
+    for table in [
+        "reference_package",
+        "predesigned_probe_set",
+        "custom_probe_set",
+    ] {
         assert_ne!(count_rows(&tx, table).await, 0, "{table}");
     }
 }

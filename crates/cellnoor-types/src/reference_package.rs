@@ -1,6 +1,5 @@
-use macro_attributes::{base_model, select, sql_enum};
+use macro_attributes::{select, sql_enum};
 use serde_json::Value;
-use uuid::Uuid;
 
 use crate::{
     Relation,

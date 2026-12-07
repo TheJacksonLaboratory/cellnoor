@@ -77,6 +77,11 @@ mod tests {
 
         let probe_set = insert_test_custom_probe_set(&tx).await.unwrap();
 
-        assert!(select_custom_probe_sets(&tx).await.unwrap().contains(&probe_set));
+        assert!(
+            select_custom_probe_sets(&tx)
+                .await
+                .unwrap()
+                .contains(&probe_set)
+        );
     }
 }
