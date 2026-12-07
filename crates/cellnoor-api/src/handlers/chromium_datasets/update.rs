@@ -19,7 +19,10 @@ use crate::{
     handlers::{
         IdParam,
         chromium_datasets::{
-            create::any_reference_package_lacks_required_motifs,
+            create::{
+                any_reference_package_lacks_required_motifs,
+                lacks_reference_packages_and_probe_sets,
+            },
             show::select_chromium_dataset_by_id,
         },
         specific_error_inferred_early_responses,
@@ -34,6 +37,8 @@ pub enum UpdateChromiumDatasetError {
         "a cellranger-arc or cellranger-atac dataset needs reference packages with a motifs_url"
     )]
     ReferencePackageWithoutMotifs,
+    #[error("a Chromium dataset needs at least one reference package or probe set")]
+    NoReferencePackagesOrProbeSets,
     #[serde(untagged)]
     #[error(transparent)]
     Db(#[from] DbError),
@@ -42,7 +47,9 @@ pub enum UpdateChromiumDatasetError {
 impl IntoResponse for UpdateChromiumDatasetError {
     fn into_response(self) -> Response {
         let status = match &self {
-            Self::ReferencePackageWithoutMotifs => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::ReferencePackageWithoutMotifs | Self::NoReferencePackagesOrProbeSets => {
+                StatusCode::UNPROCESSABLE_ENTITY
+            }
             Self::Db(e) => e.status(),
         };
 
@@ -81,6 +88,10 @@ async fn update_chromium_dataset_by_id(
 ) -> Result<ChromiumDatasetDetailed, UpdateChromiumDatasetError> {
     tx.update(id, update).await?;
 
+    if lacks_reference_packages_and_probe_sets(tx, id).await? {
+        return Err(UpdateChromiumDatasetError::NoReferencePackagesOrProbeSets);
+    }
+
     if any_reference_package_lacks_required_motifs(tx, id).await? {
         return Err(UpdateChromiumDatasetError::ReferencePackageWithoutMotifs);
     }
@@ -99,6 +110,7 @@ mod tests {
                 update::{UpdateChromiumDatasetError, update_chromium_dataset_by_id},
             },
             chromium_runs::create::TestChromiumRunKind,
+            probe_sets::create::insert_test_predesigned_probe_set,
         },
         state::dev_util::{ToNonemptyString, db_client_as_admin},
     };
@@ -120,7 +132,8 @@ mod tests {
             pipeline_name: ds.record.pipeline_name,
             pipeline_command: ds.record.pipeline_command,
             pipeline_version: ds.record.pipeline_version,
-            probe_set_id: ds.record.probe_set_id,
+            predesigned_probe_set_name: ds.record.predesigned_probe_set_name,
+            custom_probe_set_name: ds.record.custom_probe_set_name,
             additional_data: Some(serde_json::json!({ "key": "value" })),
         };
 
@@ -142,6 +155,33 @@ mod tests {
                 .await
                 .unwrap_err(),
             UpdateChromiumDatasetError::ReferencePackageWithoutMotifs
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn removing_the_only_probe_set_fails() {
+        let mut client = db_client_as_admin().await;
+        let tx = client.begin().await.unwrap();
+
+        let predesigned = insert_test_predesigned_probe_set(&tx).await.unwrap();
+
+        let (new, ds) = insert_test_chromium_dataset(&tx, TestChromiumRunKind::Standard, |ds| {
+            ds.reference_package_names = vec![];
+            ds.record.predesigned_probe_set_name = Some(predesigned.name.clone());
+        })
+        .await
+        .unwrap();
+
+        let update = ChromiumDatasetUpdate {
+            predesigned_probe_set_name: None,
+            ..new.record
+        };
+
+        pretty_assertions::assert_eq!(
+            update_chromium_dataset_by_id(&tx, *ds.record.id, &update)
+                .await
+                .unwrap_err(),
+            UpdateChromiumDatasetError::NoReferencePackagesOrProbeSets
         );
     }
 }

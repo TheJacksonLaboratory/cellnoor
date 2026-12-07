@@ -94,7 +94,8 @@ fn map_detailed_row(row: &Row) -> ChromiumDatasetDetailed {
         links: chromium_dataset_detailed_links(record.id, &raw_files),
         record,
         reference_packages: row.get("reference_packages"),
-        probe_set: row.get("probe_set"),
+        predesigned_probe_set: row.get("predesigned_probe_set"),
+        custom_probe_set: row.get("custom_probe_set"),
         assay: row.get("assay"),
         libraries: libraries.into_iter().map(library_from_record).collect(),
         specimens: specimens

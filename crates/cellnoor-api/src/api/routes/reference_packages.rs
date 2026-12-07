@@ -6,7 +6,7 @@ use cellnoor_types::reference_package::ReferencePackage;
 
 use crate::{
     handlers::{
-        delete_resource,
+        delete_resource_by_name,
         reference_packages::{create_reference_package, index_reference_packages},
     },
     state::AppState,
@@ -18,5 +18,8 @@ pub(super) fn router() -> ApiRouter<AppState> {
             "/",
             get(index_reference_packages).post(create_reference_package),
         )
-        .api_route("/{id}", delete(delete_resource::<ReferencePackage>))
+        .api_route(
+            "/{name}",
+            delete(delete_resource_by_name::<ReferencePackage>),
+        )
 }

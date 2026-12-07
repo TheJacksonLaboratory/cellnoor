@@ -3,7 +3,7 @@ use std::{fmt::Debug, ops::Index};
 #[cfg(feature = "postgres-types")]
 use bytes::BytesMut;
 #[cfg(feature = "postgres-types")]
-use postgres_types::{ToSql, to_sql_checked};
+use postgres_types::{FromSql, ToSql, to_sql_checked};
 
 use crate::nonempty::Error;
 
@@ -115,6 +115,23 @@ where
         Self: Sized,
     {
         Vec::<T>::accepts(ty)
+    }
+}
+
+#[cfg(feature = "postgres-types")]
+impl<'a, T, const N: usize> FromSql<'a> for NonemptyBoundedVec<T, N>
+where
+    T: FromSql<'a>,
+{
+    fn from_sql(
+        ty: &postgres_types::Type,
+        raw: &'a [u8],
+    ) -> Result<Self, Box<dyn std::error::Error + Sync + Send>> {
+        Ok(Self::new(Vec::<T>::from_sql(ty, raw)?)?)
+    }
+
+    fn accepts(ty: &postgres_types::Type) -> bool {
+        <Vec<T> as FromSql>::accepts(ty)
     }
 }
 

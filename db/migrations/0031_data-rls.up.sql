@@ -42,7 +42,7 @@ insert into resource_table (resource, entity_tables, child_tables) values
         library_preparer
     }'
 ),
-('reference_data', '{reference_package, probe_set}', '{}'),
+('reference_data', '{reference_package, predesigned_probe_set, custom_probe_set}', '{}'),
 (
     'chromium_dataset',
     '{chromium_dataset}',
@@ -99,7 +99,8 @@ $$;
 -- We actually don't want reference packages or probe-sets to be updated so that you can't change the reference package
 -- to be incorrect for that dataset
 drop policy can_update on reference_package;
-drop policy can_update on probe_set;
+drop policy can_update on predesigned_probe_set;
+drop policy can_update on custom_probe_set;
 
 -- The admin may do anything to every resource
 -- noqa: disable=AL03

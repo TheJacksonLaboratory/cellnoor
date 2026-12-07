@@ -73,51 +73,24 @@ pub struct ReferenceGenome {
     postgres(name = "reference_package_provider")
 )]
 pub enum ReferencePackageProvider {
+    #[cfg_attr(feature = "serde", serde(rename = "10x Genomics"))]
+    #[cfg_attr(feature = "postgres-types", postgres(name = "10x Genomics"))]
     TenxGenomics,
     Custom,
 }
 
-#[base_model]
-#[cfg_attr(
-    feature = "serde",
-    serde(deny_unknown_fields, tag = "provider", rename_all = "snake_case")
-)]
-pub enum ReferencePackageProvenance {
-    TenxGenomics {
-        download_url: AbsoluteUrl,
-    },
-    Custom {
-        build_notes: NonemptyString,
-        source_urls: NonemptyVec<AbsoluteUrl>,
-    },
-}
-
-#[base_model]
-#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
-pub struct NewReferencePackage {
-    pub name: NonemptyString,
-    pub reference_json: Value,
-    pub genomes: NonemptyVec<ReferenceGenome>,
-    pub motifs_url: Option<AbsoluteUrl>,
-    pub provenance: ReferencePackageProvenance,
-}
-
-impl Relation for NewReferencePackage {
-    const NAME: &'static str = "reference_package";
-}
-
 #[select]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 #[cfg_attr(feature = "postgres-types", postgres(name = "reference_package"))]
 pub struct ReferencePackage {
-    pub id: Uuid,
     pub name: NonemptyString,
     pub provider: ReferencePackageProvider,
     pub reference_json: Value,
-    pub genomes: Vec<ReferenceGenome>,
+    pub genomes: NonemptyVec<ReferenceGenome>,
     pub motifs_url: Option<AbsoluteUrl>,
     pub download_url: Option<AbsoluteUrl>,
     pub build_notes: Option<NonemptyString>,
-    pub source_urls: Option<Vec<AbsoluteUrl>>,
+    pub source_urls: Option<NonemptyVec<AbsoluteUrl>>,
 }
 
 impl Relation for ReferencePackage {

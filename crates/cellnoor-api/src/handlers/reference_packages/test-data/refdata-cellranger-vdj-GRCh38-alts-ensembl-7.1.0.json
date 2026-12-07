@@ -20,8 +20,6 @@
         }
     ],
     "motifs_url": null,
-    "provenance": {
-        "provider": "tenx_genomics",
-        "download_url": "https://cf.10xgenomics.com/supp/cell-vdj/refdata-cellranger-vdj-GRCh38-alts-ensembl-7.1.0.tar.gz"
-    }
+    "provider": "10x Genomics",
+    "download_url": "https://cf.10xgenomics.com/supp/cell-vdj/refdata-cellranger-vdj-GRCh38-alts-ensembl-7.1.0.tar.gz"
 }

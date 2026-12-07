@@ -71,8 +71,6 @@
         }
     ],
     "motifs_url": "https://jaspar.elixir.no/download/data/2024/CORE/JASPAR2024_CORE_vertebrates_non-redundant_pfms_jaspar.txt",
-    "provenance": {
-        "provider": "tenx_genomics",
-        "download_url": "https://cf.10xgenomics.com/supp/cell-arc/refdata-cellranger-arc-GRCh38-2024-A.tar.gz"
-    }
+    "provider": "10x Genomics",
+    "download_url": "https://cf.10xgenomics.com/supp/cell-arc/refdata-cellranger-arc-GRCh38-2024-A.tar.gz"
 }

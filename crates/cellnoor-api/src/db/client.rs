@@ -1,6 +1,7 @@
 use cellnoor_types::{
     Relation,
     filter::AsPredicate,
+    nonempty::NonemptyString,
     query::{ComplexQuery, OrderField},
 };
 use deadpool_postgres::{
@@ -8,7 +9,7 @@ use deadpool_postgres::{
     Transaction as InnerTransaction,
     tokio_postgres::{Error as TokioPgError, Row},
 };
-use postgres_types::FromSqlOwned;
+use postgres_types::{FromSqlOwned, ToSql};
 use uuid::Uuid;
 
 use crate::{
@@ -262,9 +263,28 @@ impl Transaction<'_> {
     where
         T: Relation,
     {
-        let stmt = format!("delete from {} where id = $1", T::NAME);
+        self.delete_where::<T>("id = $1", &id).await
+    }
 
-        let n = self.execute(&Sql(stmt, vec![&id])).await?;
+    pub async fn delete_by_name<T>(&self, name: &NonemptyString) -> Result<(), DbError>
+    where
+        T: Relation,
+    {
+        self.delete_where::<T>("name = $1::case_insensitive_text", name)
+            .await
+    }
+
+    async fn delete_where<T>(
+        &self,
+        condition: &str,
+        param: &(dyn ToSql + Sync),
+    ) -> Result<(), DbError>
+    where
+        T: Relation,
+    {
+        let stmt = format!("delete from {} where {condition}", T::NAME);
+
+        let n = self.execute(&Sql(stmt, vec![param])).await?;
 
         if n == 0 {
             return Err(DbError::ResourceNotFound);

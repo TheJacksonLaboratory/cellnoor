@@ -41,12 +41,12 @@ mod tests {
         let mut client = db_client_as_admin().await;
         let tx = client.begin().await.unwrap();
 
-        let id = insert_test_reference_package(&tx, GENE_EXPRESSION_REFERENCE_PACKAGE)
+        let name = insert_test_reference_package(&tx, GENE_EXPRESSION_REFERENCE_PACKAGE)
             .await
             .unwrap();
 
         let packages = select_reference_packages(&tx).await.unwrap();
 
-        assert!(packages.iter().any(|p| p.id == id));
+        assert!(packages.iter().any(|p| p.name == name));
     }
 }

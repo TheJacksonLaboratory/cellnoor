@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, str::FromStr};
 
 use aide::{
     OperationOutput,
@@ -7,14 +7,21 @@ use aide::{
 };
 use axum::{
     Json,
-    extract::{Query, State},
+    extract::State,
     http::StatusCode,
     response::{IntoResponse, Response},
 };
 use cellnoor_types::{
-    Relation, absolute_url::AbsoluteUrl, nonempty::NonemptyString, probe_set::ProbeSet,
+    Relation,
+    absolute_url::{AbsoluteUrl, TenxGenomicsUrl},
+    nonempty::NonemptyString,
+    probe_set::{
+        CustomProbeSet, CustomProbeSetHeader, NewPredesignedProbeSet, PredesignedProbeSet,
+        PredesignedProbeSetHeader, ProbeSetHeader,
+    },
 };
-use uuid::Uuid;
+use reqwest::redirect::Policy;
+use serde::Deserialize;
 
 use crate::{
     auth::AuthUser,
@@ -24,38 +31,32 @@ use crate::{
     state::AppState,
 };
 
-#[derive(
-    Debug, Clone, Copy, thiserror::Error, serde::Serialize, schemars::JsonSchema, PartialEq, Eq,
-)]
-#[error("probe set header is missing a nonempty \"#{key}=\" line")]
-pub struct MissingHeaderKey {
-    key: &'static str,
-}
-
 #[derive(Debug, Clone, thiserror::Error, serde::Serialize, schemars::JsonSchema, PartialEq, Eq)]
-#[error("a probe set with panel_type \"{panel_type}\" needs {required} and not {forbidden}")]
-pub struct WrongProvenance {
-    panel_type: String,
-    required: &'static str,
-    forbidden: &'static str,
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum InvalidProbeSetHeader {
+    #[error("probe set header is missing a nonempty \"#{key}=\" line")]
+    MissingKey { key: &'static str },
+    #[error("this endpoint does not accept probe sets with \"#panel_type={found}\"")]
+    WrongPanelType { found: String },
 }
 
 #[derive(Debug, Clone, thiserror::Error, serde::Serialize, schemars::JsonSchema, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "snake_case")]
-pub enum ProbeSetError {
+pub enum CreatePredesignedProbeSetError {
+    #[error("failed to download the probe set: {message}")]
+    DownloadFailed { message: String },
+    #[serde(untagged)]
     #[error(transparent)]
-    MissingHeaderKey(#[from] MissingHeaderKey),
-    #[error(transparent)]
-    WrongProvenance(#[from] WrongProvenance),
+    InvalidHeader(#[from] InvalidProbeSetHeader),
     #[serde(untagged)]
     #[error(transparent)]
     Db(#[from] DbError),
 }
 
-impl IntoResponse for ProbeSetError {
+impl IntoResponse for CreatePredesignedProbeSetError {
     fn into_response(self) -> Response {
         let status = match &self {
-            Self::MissingHeaderKey(_) | Self::WrongProvenance(_) => {
+            Self::DownloadFailed { .. } | Self::InvalidHeader(_) => {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
             Self::Db(e) => e.status(),
@@ -65,7 +66,7 @@ impl IntoResponse for ProbeSetError {
     }
 }
 
-impl OperationOutput for ProbeSetError {
+impl OperationOutput for CreatePredesignedProbeSetError {
     type Inner = Self;
 
     fn inferred_responses(
@@ -76,185 +77,245 @@ impl OperationOutput for ProbeSetError {
     }
 }
 
-#[derive(Debug, Clone, serde::Deserialize, schemars::JsonSchema)]
-pub struct ProbeSetProvenanceQuery {
-    download_url: Option<AbsoluteUrl>,
-    build_notes: Option<NonemptyString>,
+#[derive(Debug, Clone, thiserror::Error, serde::Serialize, schemars::JsonSchema, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum CreateCustomProbeSetError {
+    #[error("failed to parse CSV")]
+    InvalidCsv,
+    #[serde(untagged)]
+    #[error(transparent)]
+    InvalidHeader(#[from] InvalidProbeSetHeader),
+    #[serde(untagged)]
+    #[error(transparent)]
+    Db(#[from] DbError),
 }
 
-pub async fn create_probe_set(
+impl IntoResponse for CreateCustomProbeSetError {
+    fn into_response(self) -> Response {
+        let status = match &self {
+            Self::InvalidCsv | Self::InvalidHeader(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::Db(e) => e.status(),
+        };
+
+        error_response(status, self)
+    }
+}
+
+impl OperationOutput for CreateCustomProbeSetError {
+    type Inner = Self;
+
+    fn inferred_responses(
+        ctx: &mut GenContext,
+        operation: &mut Operation,
+    ) -> Vec<(Option<OpenApiStatusCode>, OpenApiResponse)> {
+        specific_error_inferred_early_responses::<Self>(ctx, operation)
+    }
+}
+
+pub async fn create_predesigned_probe_set(
     State(state): State<AppState>,
     user: AuthUser,
-    Query(provenance): Query<ProbeSetProvenanceQuery>,
-    csv: String,
-) -> Result<Json<ProbeSet>, ProbeSetError> {
-    let header = ProbeSetHeader::from_csv(&csv)?;
-    let new = NewProbeSet::new(header, provenance)?;
+    crate::extract::JsonExtractor(NewPredesignedProbeSet { download_url }): crate::extract::JsonExtractor<NewPredesignedProbeSet>,
+) -> Result<Json<PredesignedProbeSet>, CreatePredesignedProbeSetError> {
+    let csv = download(&download_url).await.map_err(|e| {
+        CreatePredesignedProbeSetError::DownloadFailed {
+            message: e.to_string(),
+        }
+    })?;
+
+    let new = NewPredesignedProbeSetRecord {
+        header: parse_header(&csv)?,
+        download_url,
+    };
 
     Ok(state
-        .in_transaction(user, async |tx| insert_probe_set(tx, &new).await)
+        .in_transaction(user, async |tx| {
+            insert_predesigned_probe_set(tx, &new).await
+        })
         .await?)
 }
 
-struct ProbeSetHeader {
-    panel_name: NonemptyString,
-    panel_type: NonemptyString,
-    reference_genome: NonemptyString,
-    reference_version: Option<NonemptyString>,
-    file_format: NonemptyString,
+pub async fn create_custom_probe_set(
+    State(state): State<AppState>,
+    user: AuthUser,
+    csv: String,
+) -> Result<Json<CustomProbeSet>, CreateCustomProbeSetError> {
+    validate_csv(&csv)?;
+
+    let new = NewCustomProbeSetRecord {
+        header: parse_header(&csv)?,
+        contents: csv,
+    };
+
+    Ok(state
+        .in_transaction(user, async |tx| insert_custom_probe_set(tx, &new).await)
+        .await?)
 }
 
-impl ProbeSetHeader {
-    fn from_csv(csv: &str) -> Result<Self, MissingHeaderKey> {
-        let header: HashMap<_, _> = csv
-            .lines()
-            .map_while(|line| line.strip_prefix('#'))
-            .filter_map(|line| line.split_once('='))
-            .map(|(key, value)| (key.trim(), value.trim()))
-            .collect();
+async fn download(url: &TenxGenomicsUrl) -> Result<String, reqwest::Error> {
+    const MAX_REDIRECTS: usize = 10;
 
-        let optional = |key| {
-            header
-                .get(key)
-                .and_then(|value| NonemptyString::new((*value).to_owned()).ok())
-        };
-        let required = |key| optional(key).ok_or(MissingHeaderKey { key });
+    let only_10x_genomics = Policy::custom(|attempt| {
+        if attempt.previous().len() >= MAX_REDIRECTS {
+            return attempt.error("too many redirects");
+        }
 
-        Ok(Self {
-            panel_name: required("panel_name")?,
-            panel_type: required("panel_type")?,
-            reference_genome: required("reference_genome")?,
-            reference_version: optional("reference_version"),
-            file_format: required("probe_set_file_format")?,
-        })
-    }
+        match AbsoluteUrl::try_from(attempt.url().clone()).map(TenxGenomicsUrl::try_from) {
+            Ok(Ok(_)) => attempt.follow(),
+            Ok(Err(e)) => attempt.error(e),
+            Err(e) => attempt.error(e),
+        }
+    });
+
+    reqwest::Client::builder()
+        .redirect(only_10x_genomics)
+        .build()?
+        .get(url.as_ref().clone())
+        .send()
+        .await?
+        .error_for_status()?
+        .text()
+        .await
 }
 
-enum ProbeSetProvenance {
-    TenxGenomics { download_url: AbsoluteUrl },
-    Custom { build_notes: NonemptyString },
-}
+fn parse_header<P: FromStr>(csv: &str) -> Result<ProbeSetHeader<P>, InvalidProbeSetHeader> {
+    let header: HashMap<_, _> = csv
+        .lines()
+        .map_while(|line| line.strip_prefix('#'))
+        .filter_map(|line| line.split_once('='))
+        .map(|(key, value)| (key.trim(), value.trim()))
+        .collect();
 
-pub(crate) struct NewProbeSet {
-    header: ProbeSetHeader,
-    provenance: ProbeSetProvenance,
-}
+    let required = |key| {
+        header
+            .get(key)
+            .and_then(|v| NonemptyString::new((*v).to_owned()).ok())
+            .ok_or(InvalidProbeSetHeader::MissingKey { key })
+    };
 
-impl NewProbeSet {
-    // 10x Genomics sets "#panel_type=predesigned" in the probe sets it provides
-    fn new(
-        header: ProbeSetHeader,
-        ProbeSetProvenanceQuery {
-            download_url,
-            build_notes,
-        }: ProbeSetProvenanceQuery,
-    ) -> Result<Self, WrongProvenance> {
-        let is_predesigned = header
-            .panel_type
-            .as_ref()
-            .eq_ignore_ascii_case("predesigned");
+    let panel_type = required("panel_type")?;
 
-        let provenance = match (is_predesigned, download_url, build_notes) {
-            (true, Some(download_url), None) => ProbeSetProvenance::TenxGenomics { download_url },
-            (false, None, Some(build_notes)) => ProbeSetProvenance::Custom { build_notes },
-            (is_predesigned, ..) => {
-                let (required, forbidden) = if is_predesigned {
-                    ("download_url", "build_notes")
-                } else {
-                    ("build_notes", "download_url")
-                };
-
-                return Err(WrongProvenance {
-                    panel_type: header.panel_type.into(),
-                    required,
-                    forbidden,
-                });
+    Ok(ProbeSetHeader {
+        panel_name: required("panel_name")?,
+        panel_type: panel_type.as_ref().parse().map_err(|_| {
+            InvalidProbeSetHeader::WrongPanelType {
+                found: panel_type.into(),
             }
-        };
-
-        Ok(Self { header, provenance })
-    }
-
-    #[cfg(test)]
-    pub(crate) fn from_test_csv(csv: &str) -> Self {
-        Self::new(
-            ProbeSetHeader::from_csv(csv).unwrap(),
-            ProbeSetProvenanceQuery {
-                download_url: Some(AbsoluteUrl::try_from(TEST_DOWNLOAD_URL.to_owned()).unwrap()),
-                build_notes: None,
-            },
-        )
-        .unwrap()
-    }
+        })?,
+        reference_genome: required("reference_genome")?,
+        reference_version: required("reference_version")?,
+        file_format: required("probe_set_file_format")?,
+    })
 }
 
-pub(crate) async fn insert_probe_set(
-    tx: &db::Transaction<'_>,
-    new: &NewProbeSet,
-) -> Result<ProbeSet, DbError> {
-    let id = tx.insert_returning_id(new).await?;
-
-    select_probe_set_by_id(tx, id).await
+pub(crate) struct NewPredesignedProbeSetRecord {
+    header: PredesignedProbeSetHeader,
+    download_url: TenxGenomicsUrl,
 }
 
-async fn select_probe_set_by_id(tx: &db::Transaction<'_>, id: Uuid) -> Result<ProbeSet, DbError> {
-    tx.query_one_into(&Sql::new(
-        "select probe_set from probe_set where id = $1",
-        vec![&id],
-    ))
-    .await
+impl Relation for NewPredesignedProbeSetRecord {
+    const NAME: &'static str = PredesignedProbeSet::NAME;
 }
 
-impl Relation for NewProbeSet {
-    const NAME: &'static str = "probe_set";
-}
-
-impl Insert for NewProbeSet {
+impl Insert for NewPredesignedProbeSetRecord {
     type Field = &'static str;
 
     fn fields(&self) -> FieldValues<'_, Self::Field> {
         let Self {
-            header:
-                ProbeSetHeader {
-                    panel_name,
-                    panel_type,
-                    reference_genome,
-                    reference_version,
-                    file_format,
-                },
-            provenance,
+            header,
+            download_url,
         } = self;
 
-        let mut fields: FieldValues<'_, Self::Field> = vec![
-            ("panel_name", panel_name),
-            ("panel_type", panel_type),
-            ("reference_genome", reference_genome),
-            ("reference_version", reference_version),
-            ("file_format", file_format),
-        ];
-
-        match provenance {
-            ProbeSetProvenance::TenxGenomics { download_url } => {
-                fields.push(("download_url", download_url));
-            }
-            ProbeSetProvenance::Custom { build_notes } => {
-                fields.push(("build_notes", build_notes));
-            }
-        }
-
-        fields
+        vec![("header", header), ("download_url", download_url)]
     }
+}
+
+pub(crate) struct NewCustomProbeSetRecord {
+    header: CustomProbeSetHeader,
+    contents: String,
+}
+
+impl Relation for NewCustomProbeSetRecord {
+    const NAME: &'static str = CustomProbeSet::NAME;
+}
+
+impl Insert for NewCustomProbeSetRecord {
+    type Field = &'static str;
+
+    fn fields(&self) -> FieldValues<'_, Self::Field> {
+        let Self { header, contents } = self;
+
+        vec![("header", header), ("contents", contents)]
+    }
+}
+
+fn validate_csv(data: &str) -> Result<(), CreateCustomProbeSetError> {
+    #[expect(unused)]
+    #[derive(Deserialize)]
+    struct ProbeSetRow<'a> {
+        gene_id: &'a str,
+        probe_seq: &'a str,
+        probe_id: &'a str,
+        included: &'a str,
+        region: &'a str,
+        gene_name: &'a str,
+    }
+
+    let mut reader = csv::ReaderBuilder::new()
+        .comment(Some(b'#'))
+        .from_reader(data.as_bytes());
+
+    let invalid_csv = |_| CreateCustomProbeSetError::InvalidCsv;
+
+    let headers = reader.headers().map_err(invalid_csv).cloned()?;
+
+    for rec in reader.records() {
+        let rec = rec.map_err(invalid_csv)?;
+
+        if rec.deserialize::<ProbeSetRow<'_>>(Some(&headers)).is_err() {
+            return Err(CreateCustomProbeSetError::InvalidCsv);
+        }
+    }
+
+    Ok(())
+}
+
+pub(crate) async fn insert_predesigned_probe_set(
+    tx: &db::Transaction<'_>,
+    new: &NewPredesignedProbeSetRecord,
+) -> Result<PredesignedProbeSet, DbError> {
+    tx.insert(new).await?;
+
+    tx.query_one_into(&Sql::new(
+        "select predesigned_probe_set from predesigned_probe_set where name = \
+         $1::case_insensitive_text",
+        vec![&new.header.panel_name],
+    ))
+    .await
+}
+
+pub(crate) async fn insert_custom_probe_set(
+    tx: &db::Transaction<'_>,
+    new: &NewCustomProbeSetRecord,
+) -> Result<CustomProbeSet, DbError> {
+    tx.insert(new).await?;
+
+    tx.query_one_into(&Sql::new(
+        "select custom_probe_set from custom_probe_set where name = $1::case_insensitive_text",
+        vec![&new.header.panel_name],
+    ))
+    .await
 }
 
 #[cfg(test)]
 const TEST_DOWNLOAD_URL: &str = "https://cf.10xgenomics.com/supp/cell-exp/probeset/Chromium_Human_Transcriptome_Probe_Set_v2.0.0_GRCh38-2024-A.csv";
 
 #[cfg(test)]
-pub(crate) fn test_probe_set_csv(panel_name: &str) -> String {
+pub(crate) fn test_probe_set_csv(panel_name: &str, panel_type: &str) -> String {
     format!(
         "#probe_set_file_format=3.0
 #panel_name={panel_name}
-#panel_type=predesigned
+#panel_type={panel_type}
 #reference_genome=GRCh38
 #reference_version=2024-A
 gene_id,probe_seq,probe_id,included,region,gene_name
@@ -263,60 +324,85 @@ gene_id,probe_seq,probe_id,included,region,gene_name
 }
 
 #[cfg(test)]
-pub(crate) async fn insert_test_probe_set(tx: &db::Transaction<'_>) -> Result<ProbeSet, DbError> {
-    use crate::state::dev_util::ToNonemptyString;
-
-    let panel_name = "Chromium Human Transcriptome Probe Set v2.0.0".to_nonempty_string();
-
-    tx.lock_table("probe_set").await?;
-
-    let existing: Vec<ProbeSet> = tx
-        .query_into(&Sql::new(
-            "select probe_set from probe_set where panel_name = $1::case_insensitive_text",
-            vec![&panel_name],
-        ))
-        .await?;
-
-    if let Some(probe_set) = existing.into_iter().next() {
-        return Ok(probe_set);
+impl NewPredesignedProbeSetRecord {
+    pub(crate) fn from_test_csv(csv: &str) -> Self {
+        Self {
+            header: parse_header(csv).unwrap(),
+            download_url: serde_json::from_value(TEST_DOWNLOAD_URL.into()).unwrap(),
+        }
     }
+}
 
-    insert_probe_set(
+#[cfg(test)]
+impl NewCustomProbeSetRecord {
+    pub(crate) fn from_test_csv(csv: &str) -> Self {
+        Self {
+            header: parse_header(csv).unwrap(),
+            contents: csv.to_owned(),
+        }
+    }
+}
+
+#[cfg(test)]
+pub(crate) async fn insert_test_predesigned_probe_set(
+    tx: &db::Transaction<'_>,
+) -> Result<PredesignedProbeSet, DbError> {
+    insert_predesigned_probe_set(
         tx,
-        &NewProbeSet::from_test_csv(&test_probe_set_csv(panel_name.as_ref())),
+        &NewPredesignedProbeSetRecord::from_test_csv(&test_probe_set_csv(
+            &uuid::Uuid::new_v4().to_string(),
+            "predesigned",
+        )),
+    )
+    .await
+}
+
+#[cfg(test)]
+pub(crate) async fn insert_test_custom_probe_set(
+    tx: &db::Transaction<'_>,
+) -> Result<CustomProbeSet, DbError> {
+    insert_custom_probe_set(
+        tx,
+        &NewCustomProbeSetRecord::from_test_csv(&test_probe_set_csv(
+            &uuid::Uuid::new_v4().to_string(),
+            "custom",
+        )),
     )
     .await
 }
 
 #[cfg(test)]
 mod tests {
-    use cellnoor_types::absolute_url::AbsoluteUrl;
+    use cellnoor_types::probe_set::{CustomPanelType, PredesignedPanelType};
     use pretty_assertions::assert_eq;
 
     use super::{
-        MissingHeaderKey, NewProbeSet, ProbeSetHeader, ProbeSetProvenanceQuery, TEST_DOWNLOAD_URL,
-        insert_probe_set, insert_test_probe_set, test_probe_set_csv,
+        InvalidProbeSetHeader, insert_test_custom_probe_set, insert_test_predesigned_probe_set,
+        parse_header, test_probe_set_csv, validate_csv,
     };
-    use crate::state::dev_util::{ToNonemptyString, db_client_as_admin};
+    use crate::state::dev_util::db_client_as_admin;
 
     #[test]
     fn header_is_parsed() {
-        let header = ProbeSetHeader::from_csv(&test_probe_set_csv("panel")).unwrap();
+        let header =
+            parse_header::<PredesignedPanelType>(&test_probe_set_csv("panel", "predesigned"))
+                .unwrap();
 
         assert_eq!(header.panel_name.as_ref(), "panel");
-        assert_eq!(header.panel_type.as_ref(), "predesigned");
+        assert_eq!(header.panel_type, PredesignedPanelType::Predesigned);
         assert_eq!(header.reference_genome.as_ref(), "GRCh38");
-        assert_eq!(header.reference_version.unwrap().as_ref(), "2024-A");
+        assert_eq!(header.reference_version.as_ref(), "2024-A");
         assert_eq!(header.file_format.as_ref(), "3.0");
     }
 
     #[test]
     fn missing_header_key_fails() {
-        let csv = test_probe_set_csv("panel").replace("#reference_genome=GRCh38\n", "");
+        let csv =
+            test_probe_set_csv("panel", "predesigned").replace("#reference_genome=GRCh38\n", "");
 
         assert_eq!(
-            ProbeSetHeader::from_csv(&csv).err(),
-            Some(MissingHeaderKey {
+            parse_header::<PredesignedPanelType>(&csv).err(),
+            Some(InvalidProbeSetHeader::MissingKey {
                 key: "reference_genome"
             })
         );
@@ -324,51 +410,39 @@ mod tests {
 
     #[test]
     fn header_ends_at_first_row_without_hash() {
-        let csv = test_probe_set_csv("panel").replace("#panel_type=predesigned\n", "")
+        let csv = test_probe_set_csv("panel", "predesigned")
+            .replace("#panel_type=predesigned\n", "")
             + "#panel_type=predesigned\n";
 
         assert_eq!(
-            ProbeSetHeader::from_csv(&csv).err(),
-            Some(MissingHeaderKey { key: "panel_type" })
+            parse_header::<PredesignedPanelType>(&csv).err(),
+            Some(InvalidProbeSetHeader::MissingKey { key: "panel_type" })
         );
     }
 
-    fn provenance(download_url: bool, build_notes: bool) -> ProbeSetProvenanceQuery {
-        ProbeSetProvenanceQuery {
-            download_url: download_url
-                .then(|| AbsoluteUrl::try_from(TEST_DOWNLOAD_URL.to_owned()).unwrap()),
-            build_notes: build_notes.then(|| "added probes for eGFP".to_nonempty_string()),
-        }
+    #[test]
+    fn panel_type_must_match() {
+        assert_eq!(
+            parse_header::<PredesignedPanelType>(&test_probe_set_csv("panel", "custom")).err(),
+            Some(InvalidProbeSetHeader::WrongPanelType {
+                found: "custom".to_owned()
+            })
+        );
+        assert_eq!(
+            parse_header::<CustomPanelType>(&test_probe_set_csv("panel", "predesigned")).err(),
+            Some(InvalidProbeSetHeader::WrongPanelType {
+                found: "predesigned".to_owned()
+            })
+        );
     }
 
     #[test]
-    fn provenance_must_match_panel_type() {
-        let predesigned = test_probe_set_csv("panel");
-        let custom = predesigned.replace("#panel_type=predesigned", "#panel_type=custom");
+    fn rows_with_the_probe_set_columns_are_valid() {
+        let csv = test_probe_set_csv("panel", "custom")
+            + "ENSG00000000003,AAGGTCCAAAGTTCGTGTTTAAGTCAGGAACAACTTGGCCAAGAGGAAACC,\
+               ENSG00000000003|TSPAN6|8eab823,TRUE,unspliced,TSPAN6\n";
 
-        let new = |csv: &str, download_url, build_notes| {
-            NewProbeSet::new(
-                ProbeSetHeader::from_csv(csv).unwrap(),
-                provenance(download_url, build_notes),
-            )
-        };
-
-        assert!(new(&predesigned, true, false).is_ok());
-        assert!(new(&custom, false, true).is_ok());
-
-        for (csv, download_url, build_notes) in [
-            (&predesigned, false, false),
-            (&predesigned, false, true),
-            (&predesigned, true, true),
-            (&custom, false, false),
-            (&custom, true, false),
-            (&custom, true, true),
-        ] {
-            assert!(
-                new(csv, download_url, build_notes).is_err(),
-                "{download_url} {build_notes}"
-            );
-        }
+        validate_csv(&csv).unwrap();
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -376,22 +450,17 @@ mod tests {
         let mut client = db_client_as_admin().await;
         let tx = client.begin().await.unwrap();
 
-        insert_test_probe_set(&tx).await.unwrap();
-
-        let custom = test_probe_set_csv(&uuid::Uuid::new_v4().to_string())
-            .replace("#panel_type=predesigned", "#panel_type=custom");
-        let custom = NewProbeSet::new(
-            ProbeSetHeader::from_csv(&custom).unwrap(),
-            provenance(false, true),
-        )
-        .unwrap();
-
-        let inserted = insert_probe_set(&tx, &custom).await.unwrap();
+        let predesigned = insert_test_predesigned_probe_set(&tx).await.unwrap();
+        let custom = insert_test_custom_probe_set(&tx).await.unwrap();
 
         assert_eq!(
-            inserted.build_notes.as_ref().map(AsRef::as_ref),
-            Some("added probes for eGFP")
+            predesigned.header.panel_type,
+            PredesignedPanelType::Predesigned
         );
-        assert_eq!(inserted.download_url, None);
+        assert_eq!(custom.header.panel_type, CustomPanelType::Custom);
+        assert_eq!(
+            custom.contents,
+            test_probe_set_csv(custom.header.panel_name.as_ref(), "custom")
+        );
     }
 }

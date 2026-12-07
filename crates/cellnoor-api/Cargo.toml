@@ -25,7 +25,7 @@ phf.workspace = true
 postgres-types.workspace = true
 rand.workspace = true
 regex.workspace = true
-reqwest = { optional = true, workspace = true }
+reqwest.workspace = true
 schemars.workspace = true
 secrecy.workspace = true
 serde.workspace = true
@@ -46,9 +46,8 @@ zstd.workspace = true
 workspace = true
 
 [features]
-dev = ["reqwest", "uuid/v4"]
+dev = ["uuid/v4"]
 
 [dev-dependencies]
 pretty_assertions.workspace = true
-reqwest.workspace = true
 uuid = { workspace = true, features = ["v4"] }
