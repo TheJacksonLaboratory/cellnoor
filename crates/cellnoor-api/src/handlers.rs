@@ -3,7 +3,7 @@ use axum::{
     Json,
     extract::{Path, State},
 };
-use cellnoor_types::Relation;
+use cellnoor_types::{Relation, nonempty::NonemptyString};
 use schemars::JsonSchema;
 use uuid::Uuid;
 
@@ -53,6 +53,25 @@ pub mod tenx_assays;
 #[schemars(inline)]
 pub struct IdParam {
     pub id: Uuid,
+}
+
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, schemars::JsonSchema)]
+#[schemars(inline)]
+pub struct NameParam {
+    pub name: NonemptyString,
+}
+
+pub async fn delete_resource_by_name<T>(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(NameParam { name }): Path<NameParam>,
+) -> Result<Json<()>, DbError>
+where
+    T: Relation,
+{
+    state
+        .in_transaction(user, async |tx| tx.delete_by_name::<T>(&name).await)
+        .await
 }
 
 /// Delete one row of `T`'s relation by id.

@@ -2878,7 +2878,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["NewReferencePackage"];
+                    "application/json": components["schemas"]["ReferencePackage"];
                 };
             };
             responses: {
@@ -2932,7 +2932,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/reference-packages/{id}": {
+    "/reference-packages/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2947,7 +2947,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    name: string;
                 };
                 cookie?: never;
             };
@@ -2984,7 +2984,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/probe-sets": {
+    "/probe-sets/predesigned": {
         parameters: {
             query?: never;
             header?: never;
@@ -3005,7 +3005,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProbeSet"][];
+                        "application/json": components["schemas"]["PredesignedProbeSet"][];
                     };
                 };
                 401: {
@@ -3029,10 +3029,165 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: {
-                    build_notes?: string;
-                    download_url?: string;
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewPredesignedProbeSet"];
                 };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PredesignedProbeSet"];
+                    };
+                };
+                /** @description failed to parse request body as JSON of the correct type */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JsonRejection"];
+                    };
+                };
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthError"];
+                    };
+                };
+                /** @description expected request with 'Content-Type: application/json' */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JsonRejection"];
+                    };
+                };
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatePredesignedProbeSetError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/probe-sets/predesigned/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": null;
+                    };
+                };
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthError"];
+                    };
+                };
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DbError"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/probe-sets/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomProbeSet"][];
+                    };
+                };
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthError"];
+                    };
+                };
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DbError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -3048,7 +3203,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProbeSet"];
+                        "application/json": components["schemas"]["CustomProbeSet"];
                     };
                 };
                 401: {
@@ -3064,7 +3219,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProbeSetError"];
+                        "application/json": components["schemas"]["CreateCustomProbeSetError"];
                     };
                 };
             };
@@ -3075,7 +3230,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/probe-sets/{id}": {
+    "/probe-sets/custom/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3090,7 +3245,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    name: string;
                 };
                 cookie?: never;
             };
@@ -7928,6 +8083,7 @@ export interface components {
         };
         ChromiumDatasetCompact: {
             additional_data?: unknown;
+            custom_probe_set_name?: string | null;
             /** Format: date-time */
             delivered_at: string;
             /** Format: uuid */
@@ -7939,13 +8095,14 @@ export interface components {
             pipeline_command: string;
             pipeline_name: string;
             pipeline_version: string;
-            /** Format: uuid */
-            probe_set_id?: string | null;
+            predesigned_probe_set_name?: string | null;
         };
         ChromiumDatasetDetailed: {
             additional_data?: unknown;
             assay: components["schemas"]["TenxAssay"];
             chromium_run: components["schemas"]["ChromiumRunCompact"];
+            custom_probe_set?: components["schemas"]["CustomPanelTypeProbeSetHeader"] | null;
+            custom_probe_set_name?: string | null;
             /** Format: date-time */
             delivered_at: string;
             files: components["schemas"]["ChromiumDatasetParsedFileDataFileTree"][];
@@ -7970,9 +8127,8 @@ export interface components {
             pipeline_command: string;
             pipeline_name: string;
             pipeline_version: string;
-            probe_set?: components["schemas"]["ProbeSet"] | null;
-            /** Format: uuid */
-            probe_set_id?: string | null;
+            predesigned_probe_set?: components["schemas"]["PredesignedPanelTypeProbeSetHeader"] | null;
+            predesigned_probe_set_name?: string | null;
             reference_packages: components["schemas"]["ReferencePackage"][];
             specimens: components["schemas"]["TaggedSpecimen"][];
         };
@@ -7985,7 +8141,7 @@ export interface components {
          * @description Auto-generated discriminant enum variants
          * @enum {string}
          */
-        ChromiumDatasetField: "id" | "name" | "delivered_at" | "probe_set_id" | "pipeline_name" | "pipeline_command" | "pipeline_version" | "additional_data";
+        ChromiumDatasetField: "id" | "name" | "delivered_at" | "predesigned_probe_set_name" | "custom_probe_set_name" | "pipeline_name" | "pipeline_command" | "pipeline_version" | "additional_data";
         ChromiumDatasetParsedFileData: {
             columns: string[];
             data: {
@@ -8031,7 +8187,9 @@ export interface components {
         } | {
             delivered_at: components["schemas"]["TimestampOperator"];
         } | {
-            probe_set_id: components["schemas"]["UuidOperator"];
+            predesigned_probe_set_name: components["schemas"]["StringOperator"];
+        } | {
+            custom_probe_set_name: components["schemas"]["StringOperator"];
         } | {
             pipeline_name: components["schemas"]["StringOperator"];
         } | {
@@ -8064,14 +8222,14 @@ export interface components {
         };
         ChromiumDatasetRecord: {
             additional_data?: unknown;
+            custom_probe_set_name?: string | null;
             /** Format: date-time */
             delivered_at: string;
             name: string;
             pipeline_command: string;
             pipeline_name: string;
             pipeline_version: string;
-            /** Format: uuid */
-            probe_set_id?: string | null;
+            predesigned_probe_set_name?: string | null;
         };
         ChromiumRunCompact: {
             additional_data?: unknown;
@@ -8177,7 +8335,33 @@ export interface components {
         } | {
             /** @constant */
             type: "reference_package_without_motifs";
+        } | {
+            /** @constant */
+            type: "no_reference_packages_or_probe_sets";
         } | components["schemas"]["DbError"];
+        CreateCustomProbeSetError: {
+            /** @constant */
+            type: "invalid_csv";
+        } | components["schemas"]["InvalidProbeSetHeader"] | components["schemas"]["DbError"];
+        CreatePredesignedProbeSetError: {
+            message: string;
+            /** @constant */
+            type: "download_failed";
+        } | components["schemas"]["InvalidProbeSetHeader"] | components["schemas"]["DbError"];
+        /** @enum {string} */
+        CustomPanelType: "custom";
+        CustomPanelTypeProbeSetHeader: {
+            file_format: string;
+            panel_name: string;
+            panel_type: components["schemas"]["CustomPanelType"];
+            reference_genome: string;
+            reference_version: string;
+        };
+        CustomProbeSet: {
+            contents: string;
+            header: components["schemas"]["CustomPanelTypeProbeSetHeader"];
+            name: string;
+        };
         DbError: {
             /** @constant */
             type: "resource_not_found";
@@ -8297,6 +8481,15 @@ export interface components {
              */
             offset?: number;
             order_by?: components["schemas"]["OrderByInstitutionFieldSet"];
+        };
+        InvalidProbeSetHeader: {
+            key: string;
+            /** @constant */
+            type: "missing_key";
+        } | {
+            found: string;
+            /** @constant */
+            type: "wrong_panel_type";
         };
         /**
          * @description A comparison operator for JSON values.
@@ -8508,9 +8701,6 @@ export interface components {
         Micrometer: "micrometer";
         /** @enum {string} */
         Milliliter: "milliliter";
-        MissingHeaderKey: {
-            key: string;
-        };
         MultiplexingTag: {
             tag_id: string;
             type: components["schemas"]["MultiplexingTagType"];
@@ -8620,6 +8810,7 @@ export interface components {
         };
         NewChromiumDataset: {
             additional_data?: unknown;
+            custom_probe_set_name?: string | null;
             /** Format: date-time */
             delivered_at: string;
             library_ids: string[];
@@ -8627,9 +8818,8 @@ export interface components {
             pipeline_command: string;
             pipeline_name: string;
             pipeline_version: string;
-            /** Format: uuid */
-            probe_set_id?: string | null;
-            reference_package_ids: string[];
+            predesigned_probe_set_name?: string | null;
+            reference_package_names: string[];
         };
         NewChromiumRun: {
             additional_data?: unknown;
@@ -8701,17 +8891,13 @@ export interface components {
             orcid?: string | null;
             permissions_to_grant: components["schemas"]["Permission"][];
         };
+        NewPredesignedProbeSet: {
+            download_url: string;
+        };
         NewProject: {
             active_period: components["schemas"]["ProjectActivePeriod"];
             members: string[];
             name: string;
-        };
-        NewReferencePackage: {
-            genomes: components["schemas"]["ReferenceGenome"][];
-            motifs_url?: string | null;
-            name: string;
-            provenance: components["schemas"]["ReferencePackageProvenance"];
-            reference_json: unknown;
         };
         NewSingleIndexSet: [
             string,
@@ -9029,27 +9215,19 @@ export interface components {
         } | {
             suspensions: string[];
         };
-        ProbeSet: {
-            build_notes?: string | null;
-            download_url?: string | null;
+        /** @enum {string} */
+        PredesignedPanelType: "predesigned";
+        PredesignedPanelTypeProbeSetHeader: {
             file_format: string;
-            /** Format: uuid */
-            id: string;
             panel_name: string;
-            panel_type: string;
+            panel_type: components["schemas"]["PredesignedPanelType"];
             reference_genome: string;
-            reference_version?: string | null;
+            reference_version: string;
         };
-        ProbeSetError: ({
-            /** @constant */
-            type: "missing_header_key";
-        } & components["schemas"]["MissingHeaderKey"]) | ({
-            /** @constant */
-            type: "wrong_provenance";
-        } & components["schemas"]["WrongProvenance"]) | components["schemas"]["DbError"];
-        ProbeSetProvenanceQuery: {
-            build_notes?: string | null;
-            download_url?: string | null;
+        PredesignedProbeSet: {
+            download_url: string;
+            header: components["schemas"]["PredesignedPanelTypeProbeSetHeader"];
+            name: string;
         };
         ProjectActivePeriod: {
             /** Format: date-time */
@@ -9132,26 +9310,14 @@ export interface components {
             build_notes?: string | null;
             download_url?: string | null;
             genomes: components["schemas"]["ReferenceGenome"][];
-            /** Format: uuid */
-            id: string;
             motifs_url?: string | null;
             name: string;
             provider: components["schemas"]["ReferencePackageProvider"];
             reference_json: unknown;
             source_urls?: string[] | null;
         };
-        ReferencePackageProvenance: {
-            download_url: string;
-            /** @constant */
-            provider: "tenx_genomics";
-        } | {
-            build_notes: string;
-            /** @constant */
-            provider: "custom";
-            source_urls: string[];
-        };
         /** @enum {string} */
-        ReferencePackageProvider: "tenx_genomics" | "custom";
+        ReferencePackageProvider: "10x Genomics" | "custom";
         RemovePreparersError: {
             /** @constant */
             type: "no_preparers_left";
@@ -9847,6 +10013,9 @@ export interface components {
         UpdateChromiumDatasetError: {
             /** @constant */
             type: "reference_package_without_motifs";
+        } | {
+            /** @constant */
+            type: "no_reference_packages_or_probe_sets";
         } | components["schemas"]["DbError"];
         /** @description A simple comparison operator. */
         UuidOperator: {
@@ -9869,11 +10038,6 @@ export interface components {
         } | {
             in_unless_empty: string[];
         } | string;
-        WrongProvenance: {
-            forbidden: string;
-            panel_type: string;
-            required: string;
-        };
         /** @description A simple comparison operator. */
         booleanOperator: {
             eq: boolean;
@@ -10027,6 +10191,11 @@ export type ChromiumRunRecord = components['schemas']['ChromiumRunRecord'];
 export type ControlledRateFreezing = components['schemas']['ControlledRateFreezing'];
 export type CountingMethod = components['schemas']['CountingMethod'];
 export type CreateChromiumDatasetError = components['schemas']['CreateChromiumDatasetError'];
+export type CreateCustomProbeSetError = components['schemas']['CreateCustomProbeSetError'];
+export type CreatePredesignedProbeSetError = components['schemas']['CreatePredesignedProbeSetError'];
+export type CustomPanelType = components['schemas']['CustomPanelType'];
+export type CustomPanelTypeProbeSetHeader = components['schemas']['CustomPanelTypeProbeSetHeader'];
+export type CustomProbeSet = components['schemas']['CustomProbeSet'];
 export type DbError = components['schemas']['DbError'];
 export type DeleteChromiumDatasetError = components['schemas']['DeleteChromiumDatasetError'];
 export type Fixative = components['schemas']['Fixative'];
@@ -10040,6 +10209,7 @@ export type InstitutionField = components['schemas']['InstitutionField'];
 export type InstitutionPredicate = components['schemas']['InstitutionPredicate'];
 export type InstitutionPredicateFilter = components['schemas']['InstitutionPredicateFilter'];
 export type InstitutionPredicateQuery = components['schemas']['InstitutionPredicateQuery'];
+export type InvalidProbeSetHeader = components['schemas']['InvalidProbeSetHeader'];
 export type JsonOperator = components['schemas']['JsonOperator'];
 export type JsonRejection = components['schemas']['JsonRejection'];
 export type KeySpecimenMetrics = components['schemas']['KeySpecimenMetrics'];
@@ -10059,7 +10229,6 @@ export type MeanDiameter = components['schemas']['MeanDiameter'];
 export type Microliter = components['schemas']['Microliter'];
 export type Micrometer = components['schemas']['Micrometer'];
 export type Milliliter = components['schemas']['Milliliter'];
-export type MissingHeaderKey = components['schemas']['MissingHeaderKey'];
 export type MultiplexingTag = components['schemas']['MultiplexingTag'];
 export type MultiplexingTagPredicate = components['schemas']['MultiplexingTagPredicate'];
 export type MultiplexingTagType = components['schemas']['MultiplexingTagType'];
@@ -10079,8 +10248,8 @@ export type NewLibrary = components['schemas']['NewLibrary'];
 export type NewNucleicAcidMeasurement = components['schemas']['NewNucleicAcidMeasurement'];
 export type NewOcmGemWell = components['schemas']['NewOcmGemWell'];
 export type NewPerson = components['schemas']['NewPerson'];
+export type NewPredesignedProbeSet = components['schemas']['NewPredesignedProbeSet'];
 export type NewProject = components['schemas']['NewProject'];
-export type NewReferencePackage = components['schemas']['NewReferencePackage'];
 export type NewSingleIndexSet = components['schemas']['NewSingleIndexSet'];
 export type NewSpecimen = components['schemas']['NewSpecimen'];
 export type NewSpecimenMeasurement = components['schemas']['NewSpecimenMeasurement'];
@@ -10132,9 +10301,9 @@ export type PersonWithPermissions = components['schemas']['PersonWithPermissions
 export type Picogram = components['schemas']['Picogram'];
 export type PicogramConcentration = components['schemas']['PicogramConcentration'];
 export type PooledSuspensions = components['schemas']['PooledSuspensions'];
-export type ProbeSet = components['schemas']['ProbeSet'];
-export type ProbeSetError = components['schemas']['ProbeSetError'];
-export type ProbeSetProvenanceQuery = components['schemas']['ProbeSetProvenanceQuery'];
+export type PredesignedPanelType = components['schemas']['PredesignedPanelType'];
+export type PredesignedPanelTypeProbeSetHeader = components['schemas']['PredesignedPanelTypeProbeSetHeader'];
+export type PredesignedProbeSet = components['schemas']['PredesignedProbeSet'];
 export type ProjectActivePeriod = components['schemas']['ProjectActivePeriod'];
 export type ProjectCompact = components['schemas']['ProjectCompact'];
 export type ProjectDetailed = components['schemas']['ProjectDetailed'];
@@ -10145,7 +10314,6 @@ export type ProjectPredicateQuery = components['schemas']['ProjectPredicateQuery
 export type ProjectSimpleFields = components['schemas']['ProjectSimpleFields'];
 export type ReferenceGenome = components['schemas']['ReferenceGenome'];
 export type ReferencePackage = components['schemas']['ReferencePackage'];
-export type ReferencePackageProvenance = components['schemas']['ReferencePackageProvenance'];
 export type ReferencePackageProvider = components['schemas']['ReferencePackageProvider'];
 export type RemovePreparersError = components['schemas']['RemovePreparersError'];
 export type Resource = components['schemas']['Resource'];
@@ -10203,7 +10371,6 @@ export type TissueFields = components['schemas']['TissueFields'];
 export type TransposedCsvRow = components['schemas']['TransposedCsvRow'];
 export type UpdateChromiumDatasetError = components['schemas']['UpdateChromiumDatasetError'];
 export type UuidOperator = components['schemas']['UuidOperator'];
-export type WrongProvenance = components['schemas']['WrongProvenance'];
 export type BooleanOperator = components['schemas']['booleanOperator'];
 export type FloatOperator = components['schemas']['floatOperator'];
 export type Int32Operator = components['schemas']['int32Operator'];
@@ -10222,10 +10389,11 @@ export const apiKeyFieldValues: ReadonlyArray<FlattenedDeepRequired<components>[
 export const blockEmbeddingMatrixValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BlockEmbeddingMatrix"]> = ["carboxymethyl_cellulose", "optimal_cutting_temperature_compound", "paraffin"];
 export const botAccountFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BotAccountField"]> = ["id", "description", "owned_by", "is_staff", "created_at"];
 export const cdnaFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CdnaField"]> = ["id", "readable_id", "library_type", "prepared_at", "gem_well_id", "n_amplification_cycles", "additional_data"];
-export const chromiumDatasetFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ChromiumDatasetField"]> = ["id", "name", "delivered_at", "probe_set_id", "pipeline_name", "pipeline_command", "pipeline_version", "additional_data"];
+export const chromiumDatasetFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ChromiumDatasetField"]> = ["id", "name", "delivered_at", "predesigned_probe_set_name", "custom_probe_set_name", "pipeline_name", "pipeline_command", "pipeline_version", "additional_data"];
 export const chromiumRunFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ChromiumRunField"]> = ["id", "readable_id", "assay_id", "run_at", "run_by", "succeeded", "additional_data"];
 export const controlledRateFreezingValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ControlledRateFreezing"]> = ["controlled_rate_freezing"];
 export const countingMethodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CountingMethod"]> = ["bright_field", "acridine_orange_propidium_iodide", "trypan_blue"];
+export const customPanelTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CustomPanelType"]> = ["custom"];
 export const fixativeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Fixative"]> = ["dithiobis_succinimidylpropionate", "formaldehyde_derivative"];
 export const flashFreezingValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FlashFreezing"]> = ["flash_freezing"];
 export const formaldehydeDerivativeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FormaldehydeDerivative"]> = ["formaldehyde_derivative"];
@@ -10240,8 +10408,9 @@ export const nanogramValues: ReadonlyArray<FlattenedDeepRequired<components>["sc
 export const ocmBarcodeIdValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OcmBarcodeId"]> = ["OB1", "OB2", "OB3", "OB4"];
 export const personFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PersonField"]> = ["id", "name", "email", "institution_id", "is_staff", "orcid"];
 export const picogramValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Picogram"]> = ["picogram"];
+export const predesignedPanelTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PredesignedPanelType"]> = ["predesigned"];
 export const projectFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProjectField"]> = ["id", "name", "created_by", "started_at", "ended_at"];
-export const referencePackageProviderValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ReferencePackageProvider"]> = ["tenx_genomics", "custom"];
+export const referencePackageProviderValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ReferencePackageProvider"]> = ["10x Genomics", "custom"];
 export const resourceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Resource"]> = ["institution", "person", "account", "project", "specimen", "assay_constant_data", "reference_data", "chromium_experimental_data", "chromium_dataset"];
 export const sampleMultiplexingValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SampleMultiplexing"]> = ["cellplex", "flex_barcode", "flex_oligonucleotide_barcode", "hashtag", "on_chip_multiplexing", "singleplex"];
 export const speciesValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Species"]> = ["ambystoma_mexicanum", "canis_familiaris", "callithrix_jacchus", "drosophila_melanogaster", "gasterosteus_aculeatus", "homo_sapiens", "mus_musculus", "rattus_norvegicus", "sminthopsis_crassicaudata"];

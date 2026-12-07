@@ -37,8 +37,6 @@
         }
     ],
     "motifs_url": null,
-    "provenance": {
-        "provider": "tenx_genomics",
-        "download_url": "https://cf.10xgenomics.com/supp/cell-exp/refdata-gex-GRCh38_and_GRCm39-2024-A.tar.gz"
-    }
+    "provider": "10x Genomics",
+    "download_url": "https://cf.10xgenomics.com/supp/cell-exp/refdata-gex-GRCh38_and_GRCm39-2024-A.tar.gz"
 }

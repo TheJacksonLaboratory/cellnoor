@@ -111,6 +111,6 @@ create index chromium_dataset_delivered_at_idx on chromium_dataset (delivered_at
 create index chromium_dataset_additional_data_idx on chromium_dataset using gin (additional_data);
 
 create index chromium_dataset_library_library_id_idx on chromium_dataset_library (library_id);
-create index chromium_dataset_reference_package_reference_package_id_idx on chromium_dataset_reference_package (
-    reference_package_id
+create index chromium_dataset_reference_package_reference_package_name_idx on chromium_dataset_reference_package (
+    reference_package_name
 );

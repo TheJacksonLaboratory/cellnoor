@@ -25,9 +25,7 @@ use crate::{
             index_permissions::select_people_with_permissions, update::update_person_by_id,
         },
         permissions::{grant_permissions, revoke_permissions},
-        probe_sets::create::{
-            NewProbeSet, insert_probe_set, insert_test_probe_set, test_probe_set_csv,
-        },
+        probe_sets::create::{insert_test_custom_probe_set, insert_test_predesigned_probe_set},
         projects::{create::insert_test_project, index_detailed::select_projects_detailed},
         reference_packages::create::{
             GENE_EXPRESSION_REFERENCE_PACKAGE, insert_reference_package,
@@ -256,7 +254,7 @@ async fn nonstaff_cannot_write_even_with_permission() {
     );
 }
 
-async fn try_to_insert_reference_data(user_id: Uuid) -> [Result<(), DbError>; 2] {
+async fn try_to_insert_reference_data(user_id: Uuid) -> [Result<(), DbError>; 3] {
     let mut client = db_client_as_user(user_id).await;
 
     // Each attempt needs its own transaction because a failure aborts it
@@ -268,10 +266,13 @@ async fn try_to_insert_reference_data(user_id: Uuid) -> [Result<(), DbError>; 2]
     drop(tx);
 
     let tx = client.begin().await.unwrap();
-    let probe_set = NewProbeSet::from_test_csv(&test_probe_set_csv(&Uuid::new_v4().to_string()));
-    let probe_set_result = insert_probe_set(&tx, &probe_set).await.map(drop);
+    let predesigned_result = insert_test_predesigned_probe_set(&tx).await.map(drop);
+    drop(tx);
 
-    [package_result, probe_set_result]
+    let tx = client.begin().await.unwrap();
+    let custom_result = insert_test_custom_probe_set(&tx).await.map(drop);
+
+    [package_result, predesigned_result, custom_result]
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -301,14 +302,19 @@ async fn everyone_can_read_reference_data() {
     insert_test_reference_package(&tx, GENE_EXPRESSION_REFERENCE_PACKAGE)
         .await
         .unwrap();
-    insert_test_probe_set(&tx).await.unwrap();
+    insert_test_predesigned_probe_set(&tx).await.unwrap();
+    insert_test_custom_probe_set(&tx).await.unwrap();
 
     tx.commit().await.unwrap();
 
     let mut client = db_client_as_user(create_test_user().await).await;
     let tx = client.begin().await.unwrap();
 
-    for table in ["reference_package", "probe_set"] {
+    for table in [
+        "reference_package",
+        "predesigned_probe_set",
+        "custom_probe_set",
+    ] {
         assert_ne!(count_rows(&tx, table).await, 0, "{table}");
     }
 }
@@ -321,9 +327,14 @@ async fn nobody_can_update_reference_data() {
     insert_test_reference_package(&tx, GENE_EXPRESSION_REFERENCE_PACKAGE)
         .await
         .unwrap();
-    insert_test_probe_set(&tx).await.unwrap();
+    insert_test_predesigned_probe_set(&tx).await.unwrap();
+    insert_test_custom_probe_set(&tx).await.unwrap();
 
-    for (table, column) in [("reference_package", "name"), ("probe_set", "panel_name")] {
+    for (table, column) in [
+        ("reference_package", "name"),
+        ("predesigned_probe_set", "download_url"),
+        ("custom_probe_set", "contents"),
+    ] {
         let n_updated = tx
             .execute(&Sql::new(
                 &format!("update {table} set {column} = 'renamed'"),

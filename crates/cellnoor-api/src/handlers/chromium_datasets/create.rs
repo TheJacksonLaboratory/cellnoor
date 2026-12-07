@@ -14,6 +14,7 @@ use cellnoor_types::{
     chromium_dataset::{
         ChromiumDatasetDetailed, ChromiumDatasetField, NewChromiumDataset, NewChromiumDatasetRecord,
     },
+    nonempty::NonemptyString,
 };
 use uuid::Uuid;
 
@@ -39,6 +40,8 @@ pub enum CreateChromiumDatasetError {
         "a cellranger-arc or cellranger-atac dataset needs reference packages with a motifs_url"
     )]
     ReferencePackageWithoutMotifs,
+    #[error("a Chromium dataset needs at least one reference package or probe set")]
+    NoReferencePackagesOrProbeSets,
     #[serde(untagged)]
     #[error(transparent)]
     Db(#[from] DbError),
@@ -49,7 +52,8 @@ impl CreateChromiumDatasetError {
         match self {
             Self::LibrariesFromDifferentGemWells
             | Self::DuplicateLibraryType
-            | Self::ReferencePackageWithoutMotifs => StatusCode::UNPROCESSABLE_ENTITY,
+            | Self::ReferencePackageWithoutMotifs
+            | Self::NoReferencePackagesOrProbeSets => StatusCode::UNPROCESSABLE_ENTITY,
             Self::Db(e) => e.status(),
         }
     }
@@ -87,7 +91,7 @@ async fn insert_chromium_dataset(
     NewChromiumDataset {
         record,
         library_ids,
-        reference_package_ids,
+        reference_package_names,
     }: NewChromiumDataset,
 ) -> Result<ChromiumDatasetDetailed, CreateChromiumDatasetError> {
     validate_libraries_have_same_gem_well(tx, library_ids.as_ref()).await?;
@@ -95,7 +99,11 @@ async fn insert_chromium_dataset(
     let id = tx.insert_returning_id(&record).await?;
 
     insert_chromium_dataset_libraries(tx, id, library_ids.as_ref()).await?;
-    insert_chromium_dataset_reference_packages(tx, id, reference_package_ids.as_ref()).await?;
+    insert_chromium_dataset_reference_packages(tx, id, &reference_package_names).await?;
+
+    if lacks_reference_packages_and_probe_sets(tx, id).await? {
+        return Err(CreateChromiumDatasetError::NoReferencePackagesOrProbeSets);
+    }
 
     if any_reference_package_lacks_required_motifs(tx, id).await? {
         return Err(CreateChromiumDatasetError::ReferencePackageWithoutMotifs);
@@ -135,7 +143,17 @@ pub(super) async fn any_reference_package_lacks_required_motifs(
     tx: &db::Transaction<'_>,
     dataset_id: Uuid,
 ) -> Result<bool, DbError> {
-    static SELECT: &str = include_str!("create/select_exists_motifs.sql");
+    static SELECT: &str = include_str!("create/select_lacks_motifs.sql");
+
+    tx.query_one_into(&Sql::new(SELECT, vec![&dataset_id]))
+        .await
+}
+
+pub(super) async fn lacks_reference_packages_and_probe_sets(
+    tx: &db::Transaction<'_>,
+    dataset_id: Uuid,
+) -> Result<bool, DbError> {
+    static SELECT: &str = include_str!("create/select_lacks_reference_packages_and_probe_sets.sql");
 
     tx.query_one_into(&Sql::new(SELECT, vec![&dataset_id]))
         .await
@@ -182,40 +200,42 @@ impl Insert for NewChromiumDatasetLibrary {
 async fn insert_chromium_dataset_reference_packages(
     tx: &db::Transaction<'_>,
     dataset_id: Uuid,
-    reference_package_ids: &[Uuid],
+    reference_package_names: &[NonemptyString],
 ) -> Result<(), DbError> {
-    let rows: Vec<_> = reference_package_ids
+    let rows: Vec<_> = reference_package_names
         .iter()
-        .map(|&reference_package_id| NewChromiumDatasetReferencePackage {
-            dataset_id,
-            reference_package_id,
-        })
+        .map(
+            |reference_package_name| NewChromiumDatasetReferencePackage {
+                dataset_id,
+                reference_package_name,
+            },
+        )
         .collect();
 
     tx.insert_many(&rows).await
 }
 
-struct NewChromiumDatasetReferencePackage {
+struct NewChromiumDatasetReferencePackage<'a> {
     dataset_id: Uuid,
-    reference_package_id: Uuid,
+    reference_package_name: &'a NonemptyString,
 }
 
-impl Relation for NewChromiumDatasetReferencePackage {
+impl Relation for NewChromiumDatasetReferencePackage<'_> {
     const NAME: &'static str = "chromium_dataset_reference_package";
 }
 
-impl Insert for NewChromiumDatasetReferencePackage {
+impl Insert for NewChromiumDatasetReferencePackage<'_> {
     type Field = &'static str;
 
     fn fields(&self) -> FieldValues<'_, Self::Field> {
         let Self {
             dataset_id,
-            reference_package_id,
+            reference_package_name,
         } = self;
 
         vec![
             ("dataset_id", dataset_id),
-            ("reference_package_id", reference_package_id),
+            ("reference_package_name", reference_package_name),
         ]
     }
 }
@@ -225,8 +245,8 @@ impl Insert for NewChromiumDatasetRecord {
 
     fn fields(&self) -> FieldValues<'_, Self::Field> {
         use ChromiumDatasetField::{
-            AdditionalData, DeliveredAt, Name, PipelineCommand, PipelineName, PipelineVersion,
-            ProbeSetId,
+            AdditionalData, CustomProbeSetName, DeliveredAt, Name, PipelineCommand, PipelineName,
+            PipelineVersion, PredesignedProbeSetName,
         };
 
         let Self {
@@ -236,7 +256,8 @@ impl Insert for NewChromiumDatasetRecord {
             pipeline_name,
             pipeline_command,
             pipeline_version,
-            probe_set_id,
+            predesigned_probe_set_name,
+            custom_probe_set_name,
             additional_data,
         } = self;
 
@@ -246,7 +267,8 @@ impl Insert for NewChromiumDatasetRecord {
             (PipelineName, pipeline_name),
             (PipelineCommand, pipeline_command),
             (PipelineVersion, pipeline_version),
-            (ProbeSetId, probe_set_id),
+            (PredesignedProbeSetName, predesigned_probe_set_name),
+            (CustomProbeSetName, custom_probe_set_name),
             (AdditionalData, additional_data),
         ]
     }
@@ -274,7 +296,7 @@ where
         state::dev_util::ToNonemptyString,
     };
 
-    let reference_package_id =
+    let reference_package_name =
         insert_test_reference_package(tx, GENE_EXPRESSION_REFERENCE_PACKAGE).await?;
     let (_, library) = insert_test_library(tx, run_kind, |_| ()).await?;
 
@@ -286,11 +308,12 @@ where
             pipeline_name: "cellranger".to_nonempty_string(),
             pipeline_command: "multi".to_nonempty_string(),
             pipeline_version: "10.1.0".to_nonempty_string(),
-            probe_set_id: None,
+            predesigned_probe_set_name: None,
+            custom_probe_set_name: None,
             additional_data: None,
         },
         library_ids: NonemptyVec::new(vec![*library.record.id]).unwrap(),
-        reference_package_ids: reference_package_id.into(),
+        reference_package_names: vec![reference_package_name],
     };
 
     modify(&mut new);
@@ -307,7 +330,7 @@ pub(crate) mod test {
     use cellnoor_types::{
         chromium_dataset::{NewChromiumDataset, NewChromiumDatasetRecord},
         id::NoId,
-        nonempty::NonemptyVec,
+        nonempty::{NonemptyString, NonemptyVec},
         reference_package::ReferencePackage,
     };
     use jiff::Timestamp;
@@ -320,7 +343,7 @@ pub(crate) mod test {
             chromium_datasets::create::{CreateChromiumDatasetError, insert_chromium_dataset},
             chromium_runs::create::TestChromiumRunKind,
             libraries::create::insert_test_library,
-            probe_sets::create::insert_test_probe_set,
+            probe_sets::create::{insert_test_custom_probe_set, insert_test_predesigned_probe_set},
             reference_packages::create::{
                 ARC_REFERENCE_PACKAGE, GENE_EXPRESSION_REFERENCE_PACKAGE, VDJ_REFERENCE_PACKAGE,
                 insert_test_reference_package,
@@ -359,11 +382,12 @@ pub(crate) mod test {
                 pipeline_name: "cellranger".to_nonempty_string(),
                 pipeline_command: "multi".to_nonempty_string(),
                 pipeline_version: "10.1.0".to_nonempty_string(),
-                probe_set_id: None,
+                predesigned_probe_set_name: None,
+                custom_probe_set_name: None,
                 additional_data: None,
             },
             library_ids: NonemptyVec::new(vec![*library1.record.id, *library2.record.id]).unwrap(),
-            reference_package_ids: uuid::Uuid::nil().into(),
+            reference_package_names: vec!["nonexistent".to_nonempty_string()],
         };
 
         let err = insert_chromium_dataset(&tx, new).await.unwrap_err();
@@ -385,20 +409,83 @@ pub(crate) mod test {
         let vdj = insert_test_reference_package(&tx, VDJ_REFERENCE_PACKAGE)
             .await
             .unwrap();
-        let probe_set = insert_test_probe_set(&tx).await.unwrap();
+        let predesigned = insert_test_predesigned_probe_set(&tx).await.unwrap();
 
         let (_, dataset) = insert_test_chromium_dataset(&tx, TestChromiumRunKind::Standard, |ds| {
-            ds.reference_package_ids = NonemptyVec::new(vec![vdj, gene_expression]).unwrap();
-            ds.record.probe_set_id = Some(probe_set.id);
+            ds.reference_package_names = vec![vdj.clone(), gene_expression.clone()];
+            ds.record.predesigned_probe_set_name = Some(predesigned.name.clone());
         })
         .await
         .unwrap();
 
-        let reference_package_ids: Vec<_> =
-            dataset.reference_packages.iter().map(|p| p.id).collect();
+        let reference_package_names: Vec<_> = dataset
+            .reference_packages
+            .iter()
+            .map(|p| p.name.clone())
+            .collect();
 
-        assert_eq!(reference_package_ids, [vdj, gene_expression]);
-        assert_eq!(dataset.probe_set, Some(probe_set));
+        assert_eq!(reference_package_names, [vdj, gene_expression]);
+        assert_eq!(dataset.predesigned_probe_set, Some(predesigned.header));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn two_probe_sets_and_no_reference_packages() {
+        let mut client = db_client_as_admin().await;
+        let tx = client.begin().await.unwrap();
+
+        let predesigned = insert_test_predesigned_probe_set(&tx).await.unwrap();
+        let custom = insert_test_custom_probe_set(&tx).await.unwrap();
+
+        let (_, dataset) = insert_test_chromium_dataset(&tx, TestChromiumRunKind::Standard, |ds| {
+            ds.reference_package_names = vec![];
+            ds.record.predesigned_probe_set_name = Some(predesigned.name.clone());
+            ds.record.custom_probe_set_name = Some(custom.name.clone());
+        })
+        .await
+        .unwrap();
+
+        assert_eq!(
+            dataset.reference_packages,
+            [] as [cellnoor_types::reference_package::ReferencePackage; 0]
+        );
+        assert_eq!(dataset.predesigned_probe_set, Some(predesigned.header));
+        assert_eq!(dataset.custom_probe_set, Some(custom.header));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn custom_probe_set_without_predesigned_probe_set_fails() {
+        let mut client = db_client_as_admin().await;
+        let tx = client.begin().await.unwrap();
+
+        let custom = insert_test_custom_probe_set(&tx).await.unwrap();
+
+        let err = insert_test_chromium_dataset(&tx, TestChromiumRunKind::Standard, |ds| {
+            ds.record.custom_probe_set_name = Some(custom.name.clone());
+        })
+        .await
+        .unwrap_err();
+
+        assert_matches!(
+            err,
+            CreateChromiumDatasetError::Db(DbError::DataConstraint { .. })
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn no_reference_packages_or_probe_sets_fails() {
+        let mut client = db_client_as_admin().await;
+        let tx = client.begin().await.unwrap();
+
+        let err = insert_test_chromium_dataset(&tx, TestChromiumRunKind::Standard, |ds| {
+            ds.reference_package_names = vec![];
+        })
+        .await
+        .unwrap_err();
+
+        assert_eq!(
+            err,
+            CreateChromiumDatasetError::NoReferencePackagesOrProbeSets
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -406,32 +493,36 @@ pub(crate) mod test {
         let mut client = db_client_as_admin().await;
         let tx = client.begin().await.unwrap();
 
+        let gene_expression = insert_test_reference_package(&tx, GENE_EXPRESSION_REFERENCE_PACKAGE)
+            .await
+            .unwrap();
         let arc = insert_test_reference_package(&tx, ARC_REFERENCE_PACKAGE)
             .await
             .unwrap();
+        let predesigned = insert_test_predesigned_probe_set(&tx).await.unwrap();
 
         for (pipeline_name, pipeline_version) in
             [("cellranger-arc", "2.1.0"), ("cellranger-atac", "2.2.0")]
         {
-            let insert = async |with_motifs: bool| {
+            let insert = async |reference_package_names: Vec<NonemptyString>| {
                 insert_test_chromium_dataset(&tx, TestChromiumRunKind::Standard, |ds| {
                     ds.record.pipeline_name = pipeline_name.to_nonempty_string();
                     ds.record.pipeline_command = "count".to_nonempty_string();
                     ds.record.pipeline_version = pipeline_version.to_nonempty_string();
-
-                    if with_motifs {
-                        ds.reference_package_ids = arc.into();
-                    }
+                    ds.record.predesigned_probe_set_name = Some(predesigned.name.clone());
+                    ds.reference_package_names = reference_package_names.clone();
                 })
                 .await
             };
 
-            assert_eq!(
-                insert(false).await.unwrap_err(),
-                CreateChromiumDatasetError::ReferencePackageWithoutMotifs
-            );
+            for reference_package_names in [vec![], vec![gene_expression.clone()]] {
+                assert_eq!(
+                    insert(reference_package_names).await.unwrap_err(),
+                    CreateChromiumDatasetError::ReferencePackageWithoutMotifs
+                );
+            }
 
-            insert(true).await.unwrap();
+            insert(vec![arc.clone()]).await.unwrap();
         }
     }
 
@@ -445,7 +536,7 @@ pub(crate) mod test {
             .unwrap();
 
         let error = tx
-            .delete::<ReferencePackage>(dataset.reference_packages[0].id)
+            .delete_by_name::<ReferencePackage>(&dataset.reference_packages[0].name)
             .await
             .unwrap_err();
 

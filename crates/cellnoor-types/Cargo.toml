@@ -26,4 +26,4 @@ workspace = true
 [features]
 postgres-types = ["dep:bytes", "dep:postgres-types"]
 schemars = ["dep:schemars", "serde"]
-serde = ["dep:serde"]
+serde = ["dep:serde", "url/serde"]

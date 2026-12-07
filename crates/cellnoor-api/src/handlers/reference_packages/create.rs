@@ -1,8 +1,5 @@
 use axum::{Json, extract::State};
-use cellnoor_types::reference_package::{
-    NewReferencePackage, ReferencePackage, ReferencePackageProvenance, ReferencePackageProvider,
-};
-use uuid::Uuid;
+use cellnoor_types::{nonempty::NonemptyString, reference_package::ReferencePackage};
 
 use crate::{
     auth::AuthUser,
@@ -13,7 +10,7 @@ use crate::{
 pub async fn create_reference_package(
     State(state): State<AppState>,
     user: AuthUser,
-    crate::extract::JsonExtractor(new): crate::extract::JsonExtractor<NewReferencePackage>,
+    crate::extract::JsonExtractor(new): crate::extract::JsonExtractor<ReferencePackage>,
 ) -> Result<Json<ReferencePackage>, DbError> {
     state
         .in_transaction(user, async |tx| insert_reference_package(tx, &new).await)
@@ -22,25 +19,18 @@ pub async fn create_reference_package(
 
 pub(crate) async fn insert_reference_package(
     tx: &db::Transaction<'_>,
-    new: &NewReferencePackage,
+    new: &ReferencePackage,
 ) -> Result<ReferencePackage, DbError> {
-    let id = tx.insert_returning_id(new).await?;
+    tx.insert(new).await?;
 
-    select_reference_package_by_id(tx, id).await
-}
-
-async fn select_reference_package_by_id(
-    tx: &db::Transaction<'_>,
-    id: Uuid,
-) -> Result<ReferencePackage, DbError> {
     tx.query_one_into(&Sql::new(
-        "select reference_package from reference_package where id = $1",
-        vec![&id],
+        "select reference_package from reference_package where name = $1::case_insensitive_text",
+        vec![&new.name],
     ))
     .await
 }
 
-impl Insert for NewReferencePackage {
+impl Insert for ReferencePackage {
     type Field = &'static str;
 
     fn fields(&self) -> FieldValues<'_, Self::Field> {
@@ -49,32 +39,22 @@ impl Insert for NewReferencePackage {
             reference_json,
             genomes,
             motifs_url,
-            provenance,
+            provider,
+            download_url,
+            build_notes,
+            source_urls,
         } = self;
 
-        let mut fields: FieldValues<'_, Self::Field> = vec![
+        vec![
             ("name", name),
             ("reference_json", reference_json),
             ("genomes", genomes),
             ("motifs_url", motifs_url),
-        ];
-
-        match provenance {
-            ReferencePackageProvenance::TenxGenomics { download_url } => {
-                fields.push(("provider", &ReferencePackageProvider::TenxGenomics));
-                fields.push(("download_url", download_url));
-            }
-            ReferencePackageProvenance::Custom {
-                build_notes,
-                source_urls,
-            } => {
-                fields.push(("provider", &ReferencePackageProvider::Custom));
-                fields.push(("build_notes", build_notes));
-                fields.push(("source_urls", source_urls));
-            }
-        }
-
-        fields
+            ("provider", provider),
+            ("download_url", download_url),
+            ("build_notes", build_notes),
+            ("source_urls", source_urls),
+        ]
     }
 }
 
@@ -94,24 +74,24 @@ pub(crate) const ARC_REFERENCE_PACKAGE: &str =
 pub(crate) async fn insert_test_reference_package(
     tx: &db::Transaction<'_>,
     package: &str,
-) -> Result<Uuid, DbError> {
-    let package: NewReferencePackage =
+) -> Result<NonemptyString, DbError> {
+    let package: ReferencePackage =
         serde_json::from_str(package).expect("test reference packages should be valid");
 
     tx.lock_table("reference_package").await?;
 
-    let existing: Vec<Uuid> = tx
+    let existing: Vec<NonemptyString> = tx
         .query_into(&Sql::new(
-            "select id from reference_package where name = $1::case_insensitive_text",
+            "select name from reference_package where name = $1::case_insensitive_text",
             vec![&package.name],
         ))
         .await?;
 
-    if let Some(&id) = existing.first() {
-        return Ok(id);
+    if existing.is_empty() {
+        tx.insert(&package).await?;
     }
 
-    tx.insert_returning_id(&package).await
+    Ok(package.name)
 }
 
 #[cfg(test)]
@@ -126,7 +106,7 @@ pub(crate) fn renamed_test_reference_package(package: &str) -> serde_json::Value
 mod tests {
     use std::assert_matches;
 
-    use cellnoor_types::reference_package::NewReferencePackage;
+    use cellnoor_types::reference_package::ReferencePackage;
     use pretty_assertions::assert_eq;
     use serde_json::{Value, json};
 
@@ -150,38 +130,16 @@ mod tests {
         }
     }
 
-    fn without_null_fields(mut package: Value) -> Value {
-        package
-            .as_object_mut()
-            .unwrap()
-            .retain(|_, value| !value.is_null());
-
-        package
-    }
-
-    fn with_flat_provenance(mut package: Value) -> Value {
-        let fields = package.as_object_mut().unwrap();
-        let Some(Value::Object(provenance)) = fields.remove("provenance") else {
-            panic!("test reference packages should have a provenance");
-        };
-        fields.extend(provenance);
-
-        package
-    }
-
     fn custom_test_reference_package() -> Value {
         let mut package = renamed_test_reference_package(GENE_EXPRESSION_REFERENCE_PACKAGE);
-        package["provenance"] = json!({
-            "provider": "custom",
-            "build_notes": "added eGFP to the GRCh38 FASTA and GTF",
-            "source_urls": ["https://ftp.ensembl.org/pub/release-109/"]
-        });
+        package["provider"] = json!("custom");
+        package["download_url"] = Value::Null;
+        package["build_notes"] = json!("notes");
+        package["source_urls"] = json!(["https://ftp.ensembl.org/pub"]);
 
         package
     }
 
-    // A saved package has a column for every provider's provenance, so the ones
-    // that don't belong to its provider are null
     #[tokio::test(flavor = "multi_thread")]
     async fn inserted_package_round_trips() {
         let mut client = db_client_as_admin().await;
@@ -191,18 +149,9 @@ mod tests {
             renamed_test_reference_package(ARC_REFERENCE_PACKAGE),
             custom_test_reference_package(),
         ] {
-            let inserted =
-                insert_reference_package(&tx, &serde_json::from_value(new.clone()).unwrap())
-                    .await
-                    .unwrap();
+            let new: ReferencePackage = serde_json::from_value(new).unwrap();
 
-            let mut inserted = serde_json::to_value(inserted).unwrap();
-            inserted.as_object_mut().unwrap().remove("id");
-
-            assert_eq!(
-                without_null_fields(inserted),
-                without_null_fields(with_flat_provenance(new))
-            );
+            assert_eq!(insert_reference_package(&tx, &new).await.unwrap(), new);
         }
     }
 
@@ -228,7 +177,7 @@ mod tests {
             let mut client = db_client_as_admin().await;
             let tx = client.begin().await.unwrap();
 
-            let new: NewReferencePackage = serde_json::from_value(new).unwrap();
+            let new: ReferencePackage = serde_json::from_value(new).unwrap();
 
             assert_matches!(
                 insert_reference_package(&tx, &new).await.unwrap_err(),
@@ -237,31 +186,18 @@ mod tests {
         }
     }
 
-    #[test]
-    fn provenance_must_match_provider() {
-        let mut tenx_without_download_url = renamed_test_reference_package(ARC_REFERENCE_PACKAGE);
-        tenx_without_download_url["provenance"]["download_url"] = Value::Null;
+    #[tokio::test(flavor = "multi_thread")]
+    async fn source_must_be_specified() {
+        let mut client = db_client_as_admin().await;
+        let tx = client.begin().await.unwrap();
 
-        let mut tenx_with_build_notes = renamed_test_reference_package(ARC_REFERENCE_PACKAGE);
-        tenx_with_build_notes["provenance"]["build_notes"] = json!("added eGFP");
+        let mut new = renamed_test_reference_package(ARC_REFERENCE_PACKAGE);
+        new["download_url"] = Value::Null;
+        let new: ReferencePackage = serde_json::from_value(new).unwrap();
 
-        let mut custom_without_build_notes = custom_test_reference_package();
-        custom_without_build_notes["provenance"]["build_notes"] = Value::Null;
-
-        let mut custom_without_source_urls = custom_test_reference_package();
-        custom_without_source_urls["provenance"]["source_urls"] = json!([]);
-
-        let mut provenance_outside_its_key = renamed_test_reference_package(ARC_REFERENCE_PACKAGE);
-        provenance_outside_its_key["build_notes"] = json!("added eGFP");
-
-        for new in [
-            tenx_without_download_url,
-            tenx_with_build_notes,
-            custom_without_build_notes,
-            custom_without_source_urls,
-            provenance_outside_its_key,
-        ] {
-            serde_json::from_value::<NewReferencePackage>(new).unwrap_err();
-        }
+        assert_matches!(
+            insert_reference_package(&tx, &new).await.unwrap_err(),
+            DbError::DataConstraint { message, .. } if message.contains("source_is_specified")
+        );
     }
 }

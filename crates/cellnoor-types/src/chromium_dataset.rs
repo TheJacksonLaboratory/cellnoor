@@ -20,7 +20,7 @@ use crate::{
     id::{Id, NoId},
     library::LibraryCompact,
     nonempty::{NonemptyString, NonemptyVec},
-    probe_set::ProbeSet,
+    probe_set::{CustomProbeSetHeader, PredesignedProbeSetHeader},
     reference_package::ReferencePackage,
     simple_links::SimpleLinks,
     suspension_pool::TaggedSpecimen,
@@ -32,7 +32,6 @@ mod query;
 mod record {
     use jiff::Timestamp;
     use macro_attributes::select;
-    use uuid::Uuid;
 
     use crate::nonempty::NonemptyString;
 
@@ -46,7 +45,8 @@ mod record {
         pub pipeline_name: NonemptyString,
         pub pipeline_command: NonemptyString,
         pub pipeline_version: NonemptyString,
-        pub probe_set_id: Option<Uuid>,
+        pub predesigned_probe_set_name: Option<NonemptyString>,
+        pub custom_probe_set_name: Option<NonemptyString>,
         pub additional_data: Option<serde_json::Value>,
     }
 }
@@ -66,7 +66,7 @@ pub struct NewChromiumDataset {
     #[cfg_attr(feature = "serde", serde(flatten))]
     pub record: NewChromiumDatasetRecord,
     pub library_ids: NonemptyVec<Uuid>,
-    pub reference_package_ids: NonemptyVec<Uuid>,
+    pub reference_package_names: Vec<NonemptyString>,
 }
 
 #[base_model]
@@ -155,7 +155,8 @@ pub struct ChromiumDatasetDetailed {
     #[cfg_attr(feature = "serde", serde(flatten))]
     pub record: SavedChromiumDatasetRecord,
     pub reference_packages: Vec<ReferencePackage>,
-    pub probe_set: Option<ProbeSet>,
+    pub predesigned_probe_set: Option<PredesignedProbeSetHeader>,
+    pub custom_probe_set: Option<CustomProbeSetHeader>,
     pub assay: TenxAssay,
     pub chromium_run: ChromiumRunCompact,
     pub links: ChromiumDatasetDetailedLinks,

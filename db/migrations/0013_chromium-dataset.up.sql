@@ -7,11 +7,10 @@ create type reference_genome as (
     annotation_release case_insensitive_text
 );
 
-create type reference_package_provider as enum ('tenx_genomics', 'custom');
+create type reference_package_provider as enum ('10x Genomics', 'custom');
 
 create table reference_package (
-    id uuid primary key default uuidv7(),
-    name case_insensitive_text unique not null,
+    name case_insensitive_text primary key,
     provider reference_package_provider not null,
     reference_json jsonb not null,
     genomes reference_genome[] not null,
@@ -27,32 +26,31 @@ create table reference_package (
         jsonb_path_query_array(to_jsonb(genomes), '$[*].name')
         = jsonb_path_query_array(reference_json, '$.genomes[*]')
     ),
-    constraint provenance_matches_provider check (
-        case provider
-            when 'tenx_genomics' then download_url is not null and build_notes is null and source_urls is null
-            when 'custom' then
-                download_url is null and build_notes is not null and coalesce(cardinality(source_urls), 0) > 0
-        end
+    constraint source_is_specified check (
+        download_url is not null or build_notes is not null or source_urls is not null
     )
 );
 
-create table probe_set (
-    id uuid primary key default uuidv7(),
-    panel_name case_insensitive_text unique not null,
-    panel_type case_insensitive_text not null,
-    reference_genome case_insensitive_text not null,
-    reference_version case_insensitive_text,
-    file_format case_insensitive_text not null,
-    download_url text,
-    build_notes case_insensitive_text,
+create type probe_set_panel_type as enum ('predesigned', 'custom');
 
-    -- 10x Genomics sets "#panel_type=predesigned" in the probe sets it provides
-    constraint provenance_matches_panel_type check (
-        case
-            when panel_type = 'predesigned' then download_url is not null and build_notes is null
-            else download_url is null and build_notes is not null
-        end
-    )
+create type probe_set_header as (
+    panel_name case_insensitive_text,
+    panel_type probe_set_panel_type,
+    reference_genome case_insensitive_text,
+    reference_version case_insensitive_text,
+    file_format case_insensitive_text
+);
+
+create table predesigned_probe_set (
+    header probe_set_header not null,
+    name case_insensitive_text primary key generated always as ((header).panel_name) stored,
+    download_url text not null
+);
+
+create table custom_probe_set (
+    header probe_set_header not null,
+    name case_insensitive_text primary key generated always as ((header).panel_name) stored,
+    contents text not null
 );
 
 create table chromium_data_processing_pipeline (
@@ -91,17 +89,22 @@ create table chromium_dataset (
     pipeline_name case_insensitive_text not null,
     pipeline_command case_insensitive_text not null,
     pipeline_version case_insensitive_text not null,
-    probe_set_id uuid references probe_set,
+    predesigned_probe_set_name case_insensitive_text references predesigned_probe_set,
+    custom_probe_set_name case_insensitive_text references custom_probe_set,
     additional_data jsonb,
 
     unique (id, delivered_at),
-    foreign key (pipeline_name, pipeline_command, pipeline_version) references chromium_data_processing_pipeline
+    foreign key (pipeline_name, pipeline_command, pipeline_version) references chromium_data_processing_pipeline,
+
+    constraint custom_probe_set_with_predesigned_probe_set check (
+        (custom_probe_set_name is null) or (predesigned_probe_set_name is not null)
+    )
 );
 
 create table chromium_dataset_reference_package (
     dataset_id uuid references chromium_dataset on delete cascade not null,
-    reference_package_id uuid references reference_package not null,
-    primary key (dataset_id, reference_package_id)
+    reference_package_name case_insensitive_text references reference_package not null,
+    primary key (dataset_id, reference_package_name)
 );
 
 -- We don't actually store the content of the files in the database, just the path, so we can do permissions checks.
