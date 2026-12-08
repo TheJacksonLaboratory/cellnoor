@@ -35,9 +35,9 @@
 	},
 	"dependencies": {
 		"@ark-ui/svelte": "^5.25.2",
-		"@fontsource-variable/comfortaa": "^5.3.0",
+		"@fontsource-variable/comfortaa": "^5.3.1",
 		"@lucide/svelte": "^1.88.0",
-		"better-auth": "^1.7.29",
+		"better-auth": "^1.7.30",
 		"bits-ui": "^2.24.0",
 		"cellnoor-client": "workspace:*",
 		"papaparse": "^5.7.1"
