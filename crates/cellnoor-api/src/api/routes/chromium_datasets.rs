@@ -16,8 +16,8 @@ use crate::{
     db::DbError,
     handlers::chromium_datasets::{
         create_chromium_dataset, delete_chromium_dataset, delete_files, index_chromium_datasets,
-        index_chromium_datasets_detailed, show_chromium_dataset, update_chromium_dataset,
-        upload_files,
+        index_chromium_datasets_detailed, index_chromium_datasets_ui, show_chromium_dataset,
+        update_chromium_dataset, upload_files,
     },
     state::AppState,
 };
@@ -31,6 +31,7 @@ pub(super) fn router() -> ApiRouter<AppState> {
         .api_route("/detailed", get(index_chromium_datasets_detailed_simple))
         .api_route("/search", post(index_chromium_datasets))
         .api_route("/search/detailed", post(index_chromium_datasets_detailed))
+        .api_route("/search/ui", post(index_chromium_datasets_ui))
         .nest("/{id}", id_router())
 }
 

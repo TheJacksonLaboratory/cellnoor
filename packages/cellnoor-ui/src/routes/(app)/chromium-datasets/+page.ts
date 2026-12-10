@@ -12,7 +12,7 @@ export async function load({ url, parent }) {
 	const limit = toLimit(url.searchParams);
 
 	const datasets = await cellnoorClient
-		.POST('/chromium-datasets/search/detailed', {
+		.POST('/chromium-datasets/search/ui', {
 			body: {
 				filter: {
 					all_of: toPredicates<ChromiumDatasetPredicate>(
