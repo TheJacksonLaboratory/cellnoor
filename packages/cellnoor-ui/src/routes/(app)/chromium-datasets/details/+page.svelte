@@ -43,9 +43,7 @@
 	const datasetParts = $derived(partition(datasets, datasetAttributes));
 
 	const specimens = $derived(uniqueSpecimens(datasets));
-	const specimenParts = $derived(
-		partition(specimens, specimenAttributes(projects, people))
-	);
+	const specimenParts = $derived(partition(specimens, specimenAttributes(projects, people)));
 	const metrics = $derived(metricViews(datasets));
 	const views = $derived([
 		...(specimenParts.varying.length || !metrics.length
@@ -53,7 +51,9 @@
 			: []),
 		...metrics.map(({ slug, label }) => ({ slug, label }))
 	]);
-	const view = $derived(views.find((v) => v.slug === page.url.searchParams.get('view')) ?? views[0]);
+	const view = $derived(
+		views.find((v) => v.slug === page.url.searchParams.get('view')) ?? views[0]
+	);
 
 	type ErasedTable = { label: string; rows: unknown[]; columns: Column<unknown>[] };
 

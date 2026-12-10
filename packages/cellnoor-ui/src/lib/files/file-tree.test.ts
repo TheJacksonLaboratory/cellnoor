@@ -2,7 +2,12 @@ import { expect, test } from 'bun:test';
 import { leaves, type FileNode } from './file-tree.ts';
 
 const file = (path: string) =>
-	({ type: 'file', name: path.split('/').at(-1), path, raw_file_link: `/files/${path}` }) as FileNode;
+	({
+		type: 'file',
+		name: path.split('/').at(-1),
+		path,
+		raw_file_link: `/files/${path}`
+	}) as FileNode;
 
 test('leaves lists every file, depth first, in tree order', () => {
 	const tree: FileNode[] = [

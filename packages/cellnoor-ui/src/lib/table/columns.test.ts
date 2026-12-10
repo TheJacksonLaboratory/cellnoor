@@ -3,7 +3,13 @@ import { partition, type Column } from './columns.ts';
 
 type Row = { name: string; tissue: string | null; notes: string };
 
-const name: Column<Row> = { group: 'Sample', label: 'Specimen name', shortLabel: 'Name', text: (r) => r.name, italic: true };
+const name: Column<Row> = {
+	group: 'Sample',
+	label: 'Specimen name',
+	shortLabel: 'Name',
+	text: (r) => r.name,
+	italic: true
+};
 const tissue: Column<Row> = { label: 'Tissue', text: (r) => r.tissue };
 const notes: Column<Row> = { label: 'Notes', text: (r) => r.notes };
 

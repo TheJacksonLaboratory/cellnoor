@@ -40,8 +40,14 @@ describe('metricViews', () => {
 
 	test('unions metric names in first-seen order and picks decimals per column', () => {
 		const [view] = metricViews([
-			dataset({ name: 'd1', key_metrics: { 'Gene Expression': [metrics('s1', { Cells: 1000, Ratio: 1 })] } }),
-			dataset({ name: 'd2', key_metrics: { 'Gene Expression': [metrics('s2', { Ratio: 0.5, Reads: 7 })] } })
+			dataset({
+				name: 'd1',
+				key_metrics: { 'Gene Expression': [metrics('s1', { Cells: 1000, Ratio: 1 })] }
+			}),
+			dataset({
+				name: 'd2',
+				key_metrics: { 'Gene Expression': [metrics('s2', { Ratio: 0.5, Reads: 7 })] }
+			})
 		]);
 
 		expect(view.columns.map((c) => c.label)).toEqual(['Specimen', 'Cells', 'Ratio', 'Reads']);

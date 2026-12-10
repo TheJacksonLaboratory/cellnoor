@@ -38,7 +38,8 @@ export const datasetAttributes: Column<Dataset>[] = [
 	{
 		group: 'Assay',
 		label: 'Multiplexing',
-		text: (d) => d.assay.sample_multiplexing && formatSampleMultiplexing(d.assay.sample_multiplexing)
+		text: (d) =>
+			d.assay.sample_multiplexing && formatSampleMultiplexing(d.assay.sample_multiplexing)
 	},
 	{
 		group: 'Analysis',

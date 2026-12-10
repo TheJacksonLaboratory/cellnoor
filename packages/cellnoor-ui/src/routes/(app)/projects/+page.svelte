@@ -25,12 +25,7 @@
 	]);
 </script>
 
-<FilteredList
-	title="Projects"
-	noun={{ singular: 'project' }}
-	{limit}
-	count={projectList.length}
->
+<FilteredList title="Projects" noun={{ singular: 'project' }} {limit} count={projectList.length}>
 	{#snippet filters()}
 		<FilterGroup label="Results">
 			<Sort fields={sortFields} {orderBy} />
