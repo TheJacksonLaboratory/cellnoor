@@ -312,7 +312,7 @@ where
             custom_probe_set_name: None,
             additional_data: None,
         },
-        library_ids: NonemptyVec::new(vec![*library.record.id]).unwrap(),
+        library_ids: NonemptyVec::new(vec![*library.library.record.id]).unwrap(),
         reference_package_names: vec![reference_package_name],
     };
 
@@ -386,7 +386,11 @@ pub(crate) mod test {
                 custom_probe_set_name: None,
                 additional_data: None,
             },
-            library_ids: NonemptyVec::new(vec![*library1.record.id, *library2.record.id]).unwrap(),
+            library_ids: NonemptyVec::new(vec![
+                *library1.library.record.id,
+                *library2.library.record.id,
+            ])
+            .unwrap(),
             reference_package_names: vec!["nonexistent".to_nonempty_string()],
         };
 

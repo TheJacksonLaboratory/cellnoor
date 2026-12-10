@@ -81,7 +81,7 @@ mod test {
         let (_, person) = insert_test_person_and_institution(&tx, |_| ())
             .await
             .unwrap();
-        let id = *library.record.id;
+        let id = *library.library.record.id;
 
         insert_library_preparers(&tx, id, &[person.record.id])
             .await
@@ -104,7 +104,7 @@ mod test {
             .await
             .unwrap();
 
-        let error = delete_library_preparers(&tx, *library.record.id, &library.preparers)
+        let error = delete_library_preparers(&tx, *library.library.record.id, &library.preparers)
             .await
             .unwrap_err();
 

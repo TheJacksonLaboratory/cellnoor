@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use crate::{
     Relation,
+    cdna::creation::LibraryType,
     id::{Id, NoId},
     library::{measurement::LibraryMeasurement, record::LibraryRecord},
     nonempty::NonemptyVec,
@@ -64,14 +65,15 @@ pub type LibraryUpdate = NewLibraryRecord;
 pub struct LibraryCompact {
     #[cfg_attr(feature = "serde", serde(flatten))]
     pub record: SavedLibraryRecord,
+    #[cfg_attr(feature = "serde", serde(rename = "type"))]
+    pub type_: LibraryType,
     pub links: SimpleLinks,
 }
 
 #[base_model]
 pub struct LibraryDetailed {
     #[cfg_attr(feature = "serde", serde(flatten))]
-    pub record: SavedLibraryRecord,
-    pub links: SimpleLinks,
+    pub library: LibraryCompact,
     pub specimens: Vec<TaggedSpecimen>,
     pub measurements: Vec<LibraryMeasurement>,
     pub preparers: Vec<Uuid>,

@@ -33,7 +33,6 @@ use crate::{
             },
         },
         chromium_runs::index_compact::chromium_run_from_record,
-        libraries::index_compact::library_from_record,
         suspension_pools::index_compact::tagged_specimen_from_record,
     },
     state::AppState,
@@ -97,7 +96,7 @@ fn map_detailed_row(row: &Row) -> ChromiumDatasetDetailed {
         predesigned_probe_set: row.get("predesigned_probe_set"),
         custom_probe_set: row.get("custom_probe_set"),
         assay: row.get("assay"),
-        libraries: libraries.into_iter().map(library_from_record).collect(),
+        libraries,
         specimens: specimens
             .into_iter()
             .map(tagged_specimen_from_record)

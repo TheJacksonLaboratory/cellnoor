@@ -1,3 +1,6 @@
-select library from chromium_library_to_specimen
+select
+    library,
+    (cdna).library_type
+from chromium_library_to_specimen
 /* {where} */
-group by library
+group by library, (cdna).library_type

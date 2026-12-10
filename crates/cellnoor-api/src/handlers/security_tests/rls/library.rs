@@ -29,7 +29,7 @@ async fn only_staff_with_permission_can_change_library_preparers_and_measurement
 
     tx.commit().await.unwrap();
 
-    let id = *library.record.id;
+    let id = *library.library.record.id;
     let member_id = library.preparers[0];
     let new_preparer_id = create_test_user().await;
     let new_measurement = NewNucleicAcidMeasurement {

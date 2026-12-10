@@ -19,7 +19,7 @@ use crate::{
     chromium_run::ChromiumRunCompact,
     file_tree::FileTreeNode,
     id::{Id, NoId},
-    library::LibraryCompact,
+    library::SavedLibraryRecord,
     nonempty::{NonemptyString, NonemptyVec},
     probe_set::{CustomProbeSetHeader, PredesignedProbeSetHeader},
     reference_package::ReferencePackage,
@@ -174,7 +174,7 @@ pub struct ChromiumDatasetDetailed {
     pub assay: TenxAssay,
     pub chromium_run: ChromiumRunCompact,
     pub links: ChromiumDatasetDetailedLinks,
-    pub libraries: Vec<LibraryCompact>,
+    pub libraries: Vec<SavedLibraryRecord>,
     pub specimens: Vec<TaggedSpecimen>,
     // IndexMap so that order is maintained when serializing
     pub key_metrics: IndexMap<LibraryType, Vec<KeySpecimenMetrics>>,

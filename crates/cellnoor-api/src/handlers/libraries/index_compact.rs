@@ -3,19 +3,13 @@ use cellnoor_types::{
     SimpleLinks,
     library::{LibraryCompact, LibraryQuery, SavedLibraryRecord},
 };
+use deadpool_postgres::tokio_postgres::Row;
 
 use crate::{
     auth::AuthUser,
     db::{self, DbError, FilterableSqlBuilder},
     state::AppState,
 };
-
-pub(crate) fn library_from_record(record: SavedLibraryRecord) -> LibraryCompact {
-    LibraryCompact {
-        links: SimpleLinks::from_str_and_id("/libraries", record.id),
-        record,
-    }
-}
 
 pub async fn index_libraries(
     State(state): State<AppState>,
@@ -35,11 +29,22 @@ async fn select_libraries_compact(
         FilterableSqlBuilder::new(include_str!("index/select_compact.sql"));
 
     Ok(tx
-        .select(&SELECT_COMPACT_LIBRARIES, query)
+        .select_rows(&SELECT_COMPACT_LIBRARIES, query)
         .await?
-        .into_iter()
-        .map(library_from_record)
+        .iter()
+        .map(map_compact_row)
         .collect())
+}
+
+pub(super) fn map_compact_row(row: &Row) -> LibraryCompact {
+    let record: SavedLibraryRecord = row.get("library");
+    let type_ = row.get("library_type");
+
+    LibraryCompact {
+        links: SimpleLinks::from_str_and_id("/libraries", record.id),
+        record,
+        type_,
+    }
 }
 
 #[cfg(test)]
@@ -72,14 +77,14 @@ mod test {
         let libraries = select_libraries_compact(
             &tx,
             &LibraryQuery::from_filter(
-                LibraryPredicateInner::Id(UuidOperator::Eq(*inserted.record.id)).into(),
+                LibraryPredicateInner::Id(UuidOperator::Eq(*inserted.library.record.id)).into(),
             ),
         )
         .await
         .unwrap();
 
         assert_eq!(libraries.len(), 1);
-        assert_eq!(libraries[0].record, inserted.record);
+        assert_eq!(libraries[0].record, inserted.library.record);
     }
 
     #[tokio::test(flavor = "multi_thread")]

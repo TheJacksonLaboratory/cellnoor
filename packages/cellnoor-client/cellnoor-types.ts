@@ -8193,7 +8193,7 @@ export interface components {
                 "VDJ T"?: components["schemas"]["KeySpecimenMetrics"][];
                 "VDJ T GD"?: components["schemas"]["KeySpecimenMetrics"][];
             };
-            libraries: components["schemas"]["LibraryCompact"][];
+            libraries: components["schemas"]["LibraryRecord2"][];
             links: components["schemas"]["ChromiumDatasetDetailedLinks"];
             name: string;
             pipeline_command: string;
@@ -8630,6 +8630,7 @@ export interface components {
             single_index_set_name?: string | null;
             /** Format: int32 */
             target_reads_per_cell?: number | null;
+            type: components["schemas"]["LibraryType"];
         };
         LibraryDetailed: {
             additional_data?: unknown;
@@ -8652,6 +8653,7 @@ export interface components {
             specimens: components["schemas"]["TaggedSpecimen"][];
             /** Format: int32 */
             target_reads_per_cell?: number | null;
+            type: components["schemas"]["LibraryType"];
         };
         /**
          * @description Auto-generated discriminant enum variants
@@ -8718,6 +8720,22 @@ export interface components {
             /** Format: uuid */
             cdna_id: string;
             dual_index_set_name?: string | null;
+            /** Format: int32 */
+            number_of_sample_index_pcr_cycles: number;
+            /** Format: date-time */
+            prepared_at: string;
+            readable_id: string;
+            single_index_set_name?: string | null;
+            /** Format: int32 */
+            target_reads_per_cell?: number | null;
+        };
+        LibraryRecord2: {
+            additional_data?: unknown;
+            /** Format: uuid */
+            cdna_id: string;
+            dual_index_set_name?: string | null;
+            /** Format: uuid */
+            id: string;
             /** Format: int32 */
             number_of_sample_index_pcr_cycles: number;
             /** Format: date-time */
@@ -10307,6 +10325,7 @@ export type LibraryPredicate = components['schemas']['LibraryPredicate'];
 export type LibraryPredicateFilter = components['schemas']['LibraryPredicateFilter'];
 export type LibraryPredicateQuery = components['schemas']['LibraryPredicateQuery'];
 export type LibraryRecord = components['schemas']['LibraryRecord'];
+export type LibraryRecord2 = components['schemas']['LibraryRecord2'];
 export type LibraryType = components['schemas']['LibraryType'];
 export type LibraryTypeArrayOperator = components['schemas']['LibraryTypeArrayOperator'];
 export type LibraryTypeOperator = components['schemas']['LibraryTypeOperator'];
