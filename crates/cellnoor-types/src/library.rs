@@ -1,3 +1,4 @@
+use jiff::Timestamp;
 use macro_attributes::base_model;
 pub use query::{
     LibraryField, LibraryPredicate, LibraryPredicateInner, LibraryQuery, SimpleLibraryQuery,
@@ -9,9 +10,10 @@ use crate::{
     cdna::creation::LibraryType,
     id::{Id, NoId},
     library::{measurement::LibraryMeasurement, record::LibraryRecord},
-    nonempty::NonemptyVec,
+    nonempty::{NonemptyString, NonemptyVec},
     nucleic_acid_measurement::NewNucleicAcidMeasurement,
     simple_links::SimpleLinks,
+    specimen::Species,
     suspension_pool::TaggedSpecimen,
 };
 
@@ -68,6 +70,18 @@ pub struct LibraryCompact {
     #[cfg_attr(feature = "serde", serde(rename = "type"))]
     pub type_: LibraryType,
     pub links: SimpleLinks,
+}
+
+#[base_model]
+pub struct LibraryUi {
+    pub id: Uuid,
+    pub readable_id: NonemptyString,
+    pub prepared_at: Timestamp,
+    #[cfg_attr(feature = "serde", serde(rename = "type"))]
+    pub type_: LibraryType,
+    pub species: Species,
+    pub project_id: Uuid,
+    pub specimen_names: Vec<NonemptyString>,
 }
 
 #[base_model]

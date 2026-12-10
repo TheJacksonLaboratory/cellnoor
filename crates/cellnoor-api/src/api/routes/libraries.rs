@@ -17,8 +17,8 @@ use crate::{
         delete_resource,
         libraries::{
             add_library_preparers, create_library, create_library_measurement, index_libraries,
-            index_libraries_detailed, remove_library_measurements, remove_library_preparers,
-            show_library, update_library,
+            index_libraries_detailed, index_libraries_ui, remove_library_measurements,
+            remove_library_preparers, show_library, update_library,
         },
     },
     state::AppState,
@@ -30,6 +30,7 @@ pub(super) fn router() -> ApiRouter<AppState> {
         .api_route("/detailed", get(index_libraries_detailed_simple))
         .api_route("/search", post(index_libraries))
         .api_route("/search/detailed", post(index_libraries_detailed))
+        .api_route("/search/ui", post(index_libraries_ui))
         .nest("/{id}", id_router())
 }
 
