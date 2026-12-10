@@ -1,7 +1,7 @@
 import type { SampleMultiplexing, TenxAssay } from 'cellnoor-client/cellnoor-types.ts';
 
 // en-CA formats dates as YYYY-MM-DD in the local time zone
-const DATE_FORMATTER =new Intl.DateTimeFormat('en-CA', {
+const DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
 	year: 'numeric',
 	month: '2-digit',
 	day: '2-digit'

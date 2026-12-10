@@ -46,7 +46,10 @@ describe('csvTable', () => {
 			'Metric Name': 'Cells',
 			'Metric Value': 1000
 		} satisfies TransposedCsvRow;
-		const table = csvTable({ format: 'transposed_csv', data: [row, { ...row, 'Metric Value': 0.5 }] });
+		const table = csvTable({
+			format: 'transposed_csv',
+			data: [row, { ...row, 'Metric Value': 0.5 }]
+		});
 
 		expect(table?.columns.map((c) => c.label)).toEqual(Object.keys(row));
 		expect(table?.columns.filter((c) => c.wrap).map((c) => c.label)).toEqual(['Group Name']);

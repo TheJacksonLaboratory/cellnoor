@@ -28,6 +28,8 @@ test('errorMessage explains each kind of error', () => {
 	expect(message({ type: 'expired_api_key', expired_at: '2026-12-09T12:00:00Z' })).toBe(
 		'API key expired on 2026-12-09'
 	);
-	expect(message({ type: 'invalid_email', email: 'nope' })).toBe('nope is not a valid email address');
+	expect(message({ type: 'invalid_email', email: 'nope' })).toBe(
+		'nope is not a valid email address'
+	);
 	expect(message({ type: 'no_auth_found' })).toBe('You are not signed in');
 });
