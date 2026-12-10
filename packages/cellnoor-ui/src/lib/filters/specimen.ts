@@ -16,6 +16,7 @@ export enum SpecimenFormFieldName {
 	EmbeddedIn = 'specimen.embedded_in',
 	Fixative = 'specimen.fixative',
 	ThermalPreservationMethod = 'specimen.thermal_preservation_method',
+	Tissue = 'specimen.tissue',
 	ReceivedFrom = 'specimen.received_or_created_from',
 	ReceivedTo = 'specimen.received_or_created_to'
 }
@@ -35,6 +36,7 @@ export const specimenFilterFieldParsers: Record<
 	'specimen.thermal_preservation_method': (v) => ({
 		specimen: { thermal_preservation_method: { in_unless_empty: v as ThermalPreservationMethod[] } }
 	}),
+	'specimen.tissue': (v) => ({ specimen: { tissue: { trgm_any_unless_empty: v } } }),
 	'specimen.received_or_created_from': (v) =>
 		onOrAfter(v).map((exp) => ({ specimen: { received_or_created_at: exp } })),
 	'specimen.received_or_created_to': (v) =>

@@ -9,8 +9,16 @@
 
 <FilterGroup label="Specimen">
 	<TagInput name={SpecimenFormFieldName.Name} label="Name" />
-	<MultiSelectFilter name={SpecimenFormFieldName.Type} label="Type" options={options.specimenTypes} />
-	<MultiSelectFilter name={SpecimenFormFieldName.Species} label="Species" options={options.species} />
+	<MultiSelectFilter
+		name={SpecimenFormFieldName.Type}
+		label="Type"
+		options={options.specimenTypes}
+	/>
+	<MultiSelectFilter
+		name={SpecimenFormFieldName.Species}
+		label="Species"
+		options={options.species}
+	/>
 	<MultiSelectFilter
 		name={SpecimenFormFieldName.EmbeddedIn}
 		label="Embedded in"
@@ -26,6 +34,7 @@
 		label="Thermal preservation method"
 		options={options.thermalPreservationMethods}
 	/>
+	<TagInput name={SpecimenFormFieldName.Tissue} label="Tissue" />
 	<DateRange
 		from={SpecimenFormFieldName.ReceivedFrom}
 		to={SpecimenFormFieldName.ReceivedTo}

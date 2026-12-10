@@ -42,7 +42,11 @@ test('measurementViews makes one view per measured method and splits rows by met
 		({ id: readable_id, readable_id, measurements }) as LibraryDetailed;
 
 	const fluorometric = (value: number) =>
-		measurement({ type: 'fluorometric', instrument_name: 'Qubit', concentration: concentration(value) });
+		measurement({
+			type: 'fluorometric',
+			instrument_name: 'Qubit',
+			concentration: concentration(value)
+		});
 
 	const views = measurementViews(
 		[

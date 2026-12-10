@@ -28,7 +28,12 @@
 	<h1 class="title">{title}</h1>
 
 	<div class="stack">
-		<nav class="tab-list" aria-label={label} data-sveltekit-replacestate data-sveltekit-reset="false">
+		<nav
+			class="tab-list"
+			aria-label={label}
+			data-sveltekit-replacestate
+			data-sveltekit-reset="false"
+		>
 			{#each tabs as t (t.value)}
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 				<a
