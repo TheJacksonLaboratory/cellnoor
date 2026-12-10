@@ -25,7 +25,12 @@
 	]);
 </script>
 
-<FilteredList {limit} count={projectList.length}>
+<FilteredList
+	title="Projects"
+	noun={{ singular: 'project' }}
+	{limit}
+	count={projectList.length}
+>
 	{#snippet filters()}
 		<FilterGroup label="Results">
 			<Sort fields={sortFields} {orderBy} />
@@ -41,7 +46,7 @@
 	{#if projectList.length}
 		<ul class="divided">
 			{#each projectList as project (project.id)}
-				{@const { id } = project}
+				{const { id } = $derived(project)}
 				<ListRow title={project.name} href={resolve('/(app)/projects/[id]', { id })}>
 					<div class="muted">
 						Created by {personNames.get(project.created_by)} ·

@@ -4,15 +4,24 @@
 	let { label, children }: { label: string; children: Snippet } = $props();
 </script>
 
-<section class="card">
-	<h3 class="subheading card-header">{label}</h3>
-	<div class="stack card-body">
-		{@render children()}
-	</div>
-</section>
+<div class="panel">
+	<fieldset>
+		<legend class="panel-header">{label}</legend>
+		<div class="stack panel-body">
+			{@render children()}
+		</div>
+	</fieldset>
+</div>
 
 <style>
-	.stack {
-		gap: var(--space-lg);
+	fieldset {
+		min-inline-size: 0;
+		margin: 0;
+		padding: 0;
+		border: none;
+	}
+
+	legend {
+		inline-size: 100%;
 	}
 </style>

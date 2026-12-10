@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { invalidate } from '$app/navigation';
 import { createCellnoorClient } from 'cellnoor-client';
-import { DATE_FORMATTER, formatEnum } from './format.ts';
+import { formatDate, formatEnum } from './format.ts';
 import { toast } from './toasts.svelte.ts';
 import type {
 	AuthError,
@@ -46,7 +46,7 @@ export function errorMessage(error: DbError | AuthError | PersonError | JsonReje
 		case 'permission_denied':
 			return 'Permission denied';
 		case 'expired_api_key':
-			return `API key expired on ${DATE_FORMATTER.format(new Date(error.expired_at))}`;
+			return `API key expired on ${formatDate(error.expired_at)}`;
 		case 'invalid_auth_token':
 		case 'no_auth_found':
 			return 'You are not signed in';

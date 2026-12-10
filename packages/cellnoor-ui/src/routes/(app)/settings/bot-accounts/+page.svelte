@@ -1,6 +1,5 @@
 <script lang="ts">
 	import FilteredList from '#lib/FilteredList.svelte';
-	import Plus from '@lucide/svelte/icons/plus';
 	import { cellnoorClient, mutate } from '#lib/client.ts';
 	import DateRange from '#lib/filters/DateRange.svelte';
 	import FilterGroup from '#lib/filters/FilterGroup.svelte';
@@ -64,11 +63,16 @@
 	}
 </script>
 
-<FilteredList {limit} count={bot_accountList.length}>
+<FilteredList
+	title="Bot accounts"
+	noun={{ singular: 'bot account' }}
+	{limit}
+	count={bot_accountList.length}
+>
 	{#snippet actions()}
-		<form class="card create-card" onsubmit={createBotAccount}>
-			<h2 class="subheading card-header"><Plus size="1em" />New Bot Account</h2>
-			<div class="stack card-body">
+		<form class="panel" onsubmit={createBotAccount}>
+			<h2 class="panel-header">New bot account</h2>
+			<div class="stack panel-body">
 				<label class="field">
 					<span class="label">Description</span>
 					<input class="input" name="description" />
@@ -100,7 +104,7 @@
 	{#if bot_accountList.length}
 		<ul class="divided">
 			{#each bot_accountList as bot_account (bot_account.id)}
-				{@const { id } = bot_account}
+				{const { id } = $derived(bot_account)}
 				<ListRow title={bot_account.description ?? id}>
 					<div class="muted">
 						Owned by {personNames.get(bot_account.owned_by)} · Created

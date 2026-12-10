@@ -38,7 +38,7 @@
 				class="input"
 				oninput={(e) => (searchValue = e.currentTarget.value)}
 			/>
-			<Combobox.Trigger class="button">
+			<Combobox.Trigger class="button" aria-label="Show {label} options">
 				<ChevronDown size="1em" />
 			</Combobox.Trigger>
 		</div>
@@ -54,7 +54,7 @@
 						{/snippet}
 					</Combobox.Item>
 				{:else}
-					<div class="empty">No matching options</div>
+					<div class="empty muted">No matching options</div>
 				{/each}
 			</Combobox.Content>
 		</Combobox.Portal>

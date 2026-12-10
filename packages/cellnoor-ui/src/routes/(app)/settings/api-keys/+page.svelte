@@ -3,7 +3,6 @@
 	import { cellnoorClient, errorMessage, MUTABLE_DATA, mutate } from '#lib/client.ts';
 	import { endOfDay } from '#lib/filters/utils.ts';
 	import ListRow from '#lib/ListRow.svelte';
-	import Plus from '@lucide/svelte/icons/plus';
 	import MutationInput from '#lib/MutationInput.svelte';
 	import SidebarLayout from '#lib/SidebarLayout.svelte';
 	import Time from '#lib/Time.svelte';
@@ -58,11 +57,17 @@
 	}
 </script>
 
+<svelte:head>
+	<title>API keys · cellnoor</title>
+</svelte:head>
+
+<h1 class="title">API keys</h1>
+
 <SidebarLayout>
 	{#snippet sidebar()}
-		<form class="card create-card" onsubmit={createApiKey}>
-			<h2 class="subheading card-header"><Plus size="1em" /> New API key</h2>
-			<div class="stack card-body">
+		<form class="panel" onsubmit={createApiKey}>
+			<h2 class="panel-header">New API key</h2>
+			<div class="stack panel-body">
 				<label class="field">
 					<span class="label">Description</span>
 					<input class="input" name="description" />
@@ -88,7 +93,7 @@
 	{/snippet}
 
 	{#if secret}
-		<div class="card card-body">
+		<div class="panel panel-body">
 			Your API key is <code>{secret}</code>. It will disappear once you leave or refresh this page.
 		</div>
 	{/if}
@@ -139,6 +144,10 @@
 </SidebarLayout>
 
 <style>
+	h1 {
+		margin-block-end: var(--space-lg);
+	}
+
 	code {
 		font-weight: bold;
 	}

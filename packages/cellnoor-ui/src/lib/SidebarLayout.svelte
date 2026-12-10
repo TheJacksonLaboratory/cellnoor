@@ -17,19 +17,20 @@
 <style>
 	.sidebar-layout {
 		display: grid;
-		grid-template-columns: minmax(min-content, 24rem) minmax(0, 1fr);
+		grid-template-columns: minmax(min-content, 20rem) minmax(0, 1fr);
+		gap: var(--space-xl);
 		align-items: start;
-
-		> * {
-			padding: var(--space-md);
-		}
 	}
 
 	aside {
 		position: sticky;
-		inset-block-start: 0;
-		max-block-size: 100dvh;
+		inset-block-start: var(--space-md);
+		max-block-size: calc(100dvh - 2 * var(--space-md));
 		overflow-y: auto;
 		overscroll-behavior: contain;
+		/* A scroll box clips anything drawn outside it: this leaves room for focus rings and the scrollbar without moving the content */
+		margin: calc(-1 * var(--space-xs)) calc(-1 * var(--space-md)) calc(-1 * var(--space-xs))
+			calc(-1 * var(--space-xs));
+		padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-xs);
 	}
 </style>

@@ -7,7 +7,7 @@
 		type Resource
 	} from 'cellnoor-client/cellnoor-types.ts';
 	import { mutate, type Mutation } from './client.ts';
-	import { formatEnum } from './format.ts';
+	import { formatEnum, formatLabel } from './format.ts';
 
 	let {
 		permissions,
@@ -31,20 +31,20 @@
 	}
 </script>
 
-<div class="scroll-x">
+<div class="table-container">
 	<table>
 		<thead>
 			<tr>
 				<td></td>
 				{#each actionValues as action (action)}
-					<th scope="col">{formatEnum(action)}</th>
+					<th scope="col">{formatLabel(action)}</th>
 				{/each}
 			</tr>
 		</thead>
 		<tbody>
 			{#each resourceValues as resource (resource)}
 				<tr>
-					<th scope="row">{formatEnum(resource)}</th>
+					<th scope="row">{formatLabel(resource)}</th>
 					{#each actionValues as action (action)}
 						<td>
 							<input
