@@ -40,7 +40,7 @@
 
 {#snippet toolbar(search: Snippet)}
 	<div class="cluster">
-		{#if allViews.length > 1}
+		{#if views.length}
 			<nav
 				class="segmented"
 				aria-label={viewLabel}
