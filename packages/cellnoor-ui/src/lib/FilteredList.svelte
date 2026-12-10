@@ -5,13 +5,19 @@
 	import { page } from '$app/state';
 
 	let {
+		title,
+		noun,
 		actions,
+		toolbar,
 		filters,
 		children,
 		limit,
 		count
 	}: {
+		title: string;
+		noun: { singular: string; plural?: string };
 		actions?: Snippet;
+		toolbar?: Snippet;
 		filters: Snippet;
 		children: Snippet;
 		limit: number | null;
@@ -32,18 +38,32 @@
 	});
 </script>
 
+<svelte:head>
+	<title>{title} · cellnoor</title>
+</svelte:head>
+
 <SidebarLayout>
 	{#snippet sidebar()}
 		{@render actions?.()}
-		<header class="cluster">
-			<h2 class="heading">Filters</h2>
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-			<a class="button" href="?">Clear all</a>
-		</header>
-		<form class="stack" bind:this={form} data-sveltekit-reset="false">
-			{@render filters()}
-		</form>
+		<search class="stack" aria-labelledby="filters-label">
+			<header class="cluster">
+				<span class="subheading" id="filters-label">Filters</span>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+				<a class="button" href="?">Clear all</a>
+			</header>
+			<form class="stack" bind:this={form} data-sveltekit-reset="false">
+				{@render filters()}
+			</form>
+		</search>
 	{/snippet}
+
+	<header class="cluster">
+		<h1 class="heading">
+			Loaded {count}
+			{count === 1 ? noun.singular : (noun.plural ?? `${noun.singular}s`)}
+		</h1>
+		{@render toolbar?.()}
+	</header>
 
 	{@render children()}
 
@@ -56,11 +76,15 @@
 </SidebarLayout>
 
 <style>
-	header {
+	h1 {
+		font-weight: normal;
+	}
+
+	search > header {
 		justify-content: space-between;
 	}
 
 	form {
-		gap: var(--space-xl);
+		gap: var(--space-md);
 	}
 </style>

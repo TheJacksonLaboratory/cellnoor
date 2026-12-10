@@ -17,6 +17,7 @@
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.5.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
+		"@types/bun": "^1.4.5",
 		"@types/papaparse": "^5.5.2",
 		"eslint": "^10.16.0",
 		"eslint-config-prettier": "^10.1.9",
@@ -34,7 +35,6 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
-		"@ark-ui/svelte": "^5.25.2",
 		"@fontsource-variable/comfortaa": "^5.3.1",
 		"@lucide/svelte": "^1.88.0",
 		"better-auth": "^1.7.30",

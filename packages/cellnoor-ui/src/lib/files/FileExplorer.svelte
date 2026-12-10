@@ -1,101 +1,161 @@
 <script lang="ts">
-	import { TreeView, createTreeCollection } from '@ark-ui/svelte/tree-view';
+	import AppWindow from '@lucide/svelte/icons/app-window';
+	import Braces from '@lucide/svelte/icons/braces';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import FileIcon from '@lucide/svelte/icons/file';
 	import Folder from '@lucide/svelte/icons/folder';
-	import { type FileLeaf, type FileNode } from './file-tree.ts';
+	import Sheet from '@lucide/svelte/icons/sheet';
+	import type { FileNode } from './file-tree.ts';
 
-	let { files, selected = $bindable() }: { files: FileNode[]; selected?: FileLeaf } = $props();
+	let {
+		datasets,
+		current,
+		href
+	}: {
+		datasets: { id: string; name: string; files: FileNode[] }[];
+		current: { datasetId: string; path: string };
+		href: (datasetId: string, path: string) => string;
+	} = $props();
 
-	const iconSize = '1em';
+	const iconSize = '1rem';
 
-	const collection = $derived(
-		createTreeCollection<FileNode>({
-			nodeToValue: (node) => node.path,
-			nodeToString: (node) => node.name,
-			rootNode: { type: 'directory', path: '', name: '', children: files }
-		})
-	);
+	function fileIcon(name: string) {
+		const extension = name.split('.').pop()?.toLowerCase();
+
+		switch (extension) {
+			case 'html':
+			case 'htm':
+				return AppWindow;
+			case 'csv':
+				return Sheet;
+			case 'json':
+				return Braces;
+			default:
+				return FileIcon;
+		}
+	}
 </script>
 
-<TreeView.Root
-	class="file-explorer card"
-	{collection}
-	selectedValue={selected ? [selected.path] : []}
-	onSelectionChange={({ selectedNodes: [node] }) => {
-		if (node?.type === 'file') {
-			selected = node;
-		}
-	}}
->
-	<TreeView.Label class="subheading card-header">Files</TreeView.Label>
-	<TreeView.Tree class="card-body">
-		{#each files as node, index (node.path)}
-			{@render renderNode(node, [index])}
+<nav aria-label="Files">
+	<ul>
+		{#each datasets as dataset (dataset.id)}
+			<li style:--depth={0}>
+				<details open>
+					<summary title={dataset.name}>
+						<ChevronRight class="chevron" size={iconSize} aria-hidden="true" />
+						<span class="name dataset">{dataset.name}</span>
+					</summary>
+					{@render nodes(dataset.id, dataset.files, 1)}
+				</details>
+			</li>
 		{/each}
-	</TreeView.Tree>
-</TreeView.Root>
+	</ul>
+</nav>
 
-{#snippet renderNode(node: FileNode, indexPath: number[])}
-	<TreeView.NodeProvider {node} {indexPath}>
-		{#if node.type === 'directory'}
-			<TreeView.Branch>
-				<TreeView.BranchControl>
-					<TreeView.BranchIndicator>
-						<ChevronRight size={iconSize} />
-					</TreeView.BranchIndicator>
-					<Folder size={iconSize} />
-					<TreeView.BranchText>{node.name}</TreeView.BranchText>
-				</TreeView.BranchControl>
-				<TreeView.BranchContent>
-					{#each node.children as child, index (child.path)}
-						{@render renderNode(child, [...indexPath, index])}
-					{/each}
-				</TreeView.BranchContent>
-			</TreeView.Branch>
-		{:else}
-			<TreeView.Item>
-				<FileIcon size={iconSize} />
-				<TreeView.ItemText>{node.name}</TreeView.ItemText>
-			</TreeView.Item>
-		{/if}
-	</TreeView.NodeProvider>
+{#snippet nodes(datasetId: string, files: FileNode[], depth: number)}
+	<ul>
+		{#each files as node (node.path)}
+			<li style:--depth={depth}>
+				{#if node.type === 'directory'}
+					<details
+						{@attach (folder) => {
+							if (datasetId === current.datasetId && current.path.startsWith(`${node.path}/`)) {
+								folder.open = true;
+							}
+						}}
+					>
+						<summary title={node.name}>
+							<ChevronRight class="chevron" size={iconSize} aria-hidden="true" />
+							<Folder size={iconSize} aria-hidden="true" />
+							<span class="name">{node.name}</span>
+						</summary>
+						{@render nodes(datasetId, node.children, depth + 1)}
+					</details>
+				{:else}
+					{const Icon = $derived(fileIcon(node.name))}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+					<a
+						href={href(datasetId, node.path)}
+						title={node.name}
+						aria-current={datasetId === current.datasetId && node.path === current.path
+							? 'page'
+							: undefined}
+						data-sveltekit-replacestate
+						data-sveltekit-reset="false"
+					>
+						<Icon size={iconSize} aria-hidden="true" />
+						<span class="name">{node.name}</span>
+					</a>
+				{/if}
+			</li>
+		{/each}
+	</ul>
 {/snippet}
 
 <style>
-	/* Ark renders these parts inside its own components, so scoped selectors can't reach them */
-	:global {
-		.file-explorer {
-			[data-scope='tree-view'][data-part='item'],
-			[data-scope='tree-view'][data-part='branch-control'] {
-				display: flex;
-				align-items: center;
-				gap: var(--space-xs);
-				padding-block: var(--space-xs);
-				padding-inline-start: calc(var(--space-sm) + (var(--depth) - 1) * var(--space-md));
-				padding-inline-end: var(--space-sm);
-				border-radius: var(--radius);
-				cursor: pointer;
-				overflow-wrap: anywhere;
+	nav {
+		padding: var(--space-xs);
+	}
 
-				&:hover {
-					background: var(--color-hover);
-				}
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
 
-				&[data-selected] {
-					background: var(--color-hover);
-					color: var(--color-primary);
-				}
-			}
+	summary,
+	a {
+		display: flex;
+		align-items: center;
+		gap: var(--space-xs);
+		min-block-size: 2rem;
+		padding-inline: calc(var(--space-sm) + var(--depth) * var(--space-md)) var(--space-sm);
+		border-radius: var(--radius);
+		color: inherit;
+		cursor: pointer;
 
-			/* Add the width of the chevron */
-			[data-scope='tree-view'][data-part='item'] {
-				padding-inline-start: calc(1em + var(--space-sm) + (var(--depth) - 1) * var(--space-md));
-			}
-
-			[data-scope='tree-view'][data-part='branch-indicator'] {
-				display: flex;
-			}
+		&:hover {
+			background: var(--color-surface);
+			text-decoration: none;
 		}
+
+		:global(svg) {
+			flex: none;
+			color: var(--color-muted);
+		}
+	}
+
+	summary {
+		list-style: none;
+
+		&::-webkit-details-marker {
+			display: none;
+		}
+	}
+
+	details[open] > summary > :global(.chevron) {
+		rotate: 90deg;
+	}
+
+	a {
+		padding-inline-start: calc(
+			var(--space-sm) + var(--depth) * var(--space-md) + 1rem + var(--space-xs)
+		);
+
+		&[aria-current] {
+			background: var(--color-selected);
+			font-weight: 500;
+		}
+	}
+
+	.name {
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.dataset {
+		font-weight: 500;
 	}
 </style>

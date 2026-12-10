@@ -20,7 +20,7 @@
 {#if values.length}
 	<ul class="cluster">
 		{#each values as value (value)}
-			{@const label = options.get(value) ?? value}
+			{const label = $derived(options.get(value) ?? value)}
 			<li class="card">
 				{label}
 				<button
@@ -47,10 +47,14 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-xs);
-		padding: var(--space-xs);
+		padding: 0 0 0 var(--space-sm);
+		font-size: var(--text-sm);
 	}
 
 	button {
 		display: grid;
+		place-items: center;
+		min-inline-size: 1.5rem;
+		min-block-size: 1.5rem;
 	}
 </style>

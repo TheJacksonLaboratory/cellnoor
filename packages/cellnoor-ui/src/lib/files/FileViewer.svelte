@@ -1,106 +1,166 @@
 <script lang="ts">
-	import { JsonTreeView } from '@ark-ui/svelte/json-tree-view';
+	import type { Snippet } from 'svelte';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import type { TenxCsvValue } from 'cellnoor-client/cellnoor-types.ts';
+	import Download from '@lucide/svelte/icons/download';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import DataTable from '../table/DataTable.svelte';
+	import { csvTable } from './csv-table.ts';
 	import type { FileLeaf } from './file-tree.ts';
 
-	let { file, onclose }: { file: FileLeaf; onclose: () => void } = $props();
+	let { datasetName, file }: { datasetName: string; file: FileLeaf } = $props();
 
-	const format = $derived(file.parsed_contents?.format);
-	const data = $derived(file.parsed_contents?.data);
-
-	const table = $derived.by(
-		(): { columns: string[]; rows: { [key: string]: TenxCsvValue }[] } | undefined => {
-			switch (file.parsed_contents?.format) {
-				case 'standard_csv':
-					return { columns: file.parsed_contents.columns, rows: file.parsed_contents.data };
-				case 'transposed_csv':
-					return {
-						columns: Object.keys(file.parsed_contents.data[0]),
-						rows: file.parsed_contents.data
-					};
-			}
-		}
-	);
+	const segments = $derived([datasetName, ...file.path.split('/')]);
+	const isHtml = $derived(/\.html?$/i.test(file.name));
+	const parsed = $derived(file.parsed_contents);
+	const table = $derived(parsed && csvTable(parsed));
 </script>
 
-<section class="stack card card-body">
-	<header class="cluster">
-		<h2 class="heading">{file.name}</h2>
-		{#if data}
-			<a class="button" href={file.raw_file_link} rel="external" download>Download</a>
-		{:else}
-			<a class="button" href={file.raw_file_link} rel="external" target="_blank">Open in new tab</a>
-		{/if}
-		<button class="button" onclick={onclose}>Close</button>
-	</header>
-
-	{#if !data}
-		<iframe src={file.raw_file_link} title={file.name}></iframe>
-	{:else if format === 'json'}
-		<JsonTreeView.Root class="json-tree" {data}>
-			<JsonTreeView.Tree>
-				{#snippet arrow()}
-					<ChevronRight size="1em" />
-				{/snippet}
-			</JsonTreeView.Tree>
-		</JsonTreeView.Root>
-	{:else if table}
-		<div class="scroll-x">
-			<table>
-				<thead>
-					<tr>
-						{#each table.columns as column (column)}
-							<th scope="col">{column}</th>
-						{/each}
-					</tr>
-				</thead>
-				<tbody>
-					{#each table.rows as row (row)}
-						<tr>
-							{#each table.columns as col, i (`${i}${row[col]}`)}
-								<td>{row[col]}</td>
-							{/each}
-						</tr>
-					{/each}
-				</tbody>
-			</table>
+{#snippet header(search?: Snippet)}
+	<header>
+		<p title={segments.join(' / ')}>
+			<span class="muted">{segments.slice(0, -1).join(' / ')} /</span>
+			<strong>{file.name}</strong>
+		</p>
+		<div class="cluster">
+			{@render search?.()}
+			{#if isHtml}
+				<a class="button" href={file.raw_file_link} rel="external" target="_blank">
+					<ExternalLink size="1rem" aria-hidden="true" />Open in new tab
+				</a>
+			{:else}
+				<a class="button" href={file.raw_file_link} rel="external" download>
+					<Download size="1rem" aria-hidden="true" />Download
+				</a>
+			{/if}
 		</div>
+	</header>
+{/snippet}
+
+{#snippet json(value: object)}
+	<ul>
+		{#each Object.entries(value) as [key, child] (key)}
+			<li>
+				{#if child !== null && typeof child === 'object'}
+					<details>
+						<summary>
+							<ChevronRight class="chevron" size="1em" aria-hidden="true" />
+							<span class="key">{key}</span>
+							<span class="muted">{Array.isArray(child) ? `[${child.length}]` : '{…}'}</span>
+						</summary>
+						{@render json(child)}
+					</details>
+				{:else}
+					<span class="key">{key}:</span>
+					{JSON.stringify(child)}
+				{/if}
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
+<div class="file-viewer">
+	{#if table}
+		<DataTable label={file.name} rows={table.rows} columns={table.columns} fill>
+			{#snippet toolbar(search)}
+				{@render header(search)}
+			{/snippet}
+		</DataTable>
+	{:else}
+		{@render header()}
+		{#if isHtml}
+			<iframe class="body" src={file.raw_file_link} title={file.name}></iframe>
+		{:else}
+			<div class="body">
+				{#if parsed?.format === 'json'}
+					{@render json(parsed.data)}
+				{:else}
+					<p class="muted">No preview for this file.</p>
+				{/if}
+			</div>
+		{/if}
 	{/if}
-</section>
+</div>
 
 <style>
-	iframe {
-		inline-size: 100%;
-		block-size: 80dvh;
-		border: none;
+	.file-viewer {
+		display: flex;
+		flex-direction: column;
+		block-size: 100%;
+		min-inline-size: 0;
 	}
 
-	/* Ark renders these parts inside its own components, so scoped selectors can't reach them */
-	:global {
-		.json-tree {
-			font-family: ui-monospace, monospace;
+	header {
+		display: flex;
+		flex: none;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-md);
+		min-block-size: 3.5rem;
+		padding: var(--space-sm) var(--space-md);
+		border-block-end: 1px solid var(--color-border);
 
-			[data-part='branch-control'],
-			[data-part='item'] {
-				display: flex;
-				align-items: center;
-				padding-inline-start: calc((var(--depth) - 1) * var(--space-md));
-				cursor: pointer;
-
-				&:hover {
-					background: var(--color-hover);
-				}
-			}
-
-			/* Lines leaf items up with branch text, past the arrow */
-			[data-part='item'] {
-				padding-inline-start: calc((var(--depth) - 1) * var(--space-md) + 1em);
-			}
-
-			[data-part='branch-indicator'] {
-				display: flex;
-			}
+		p {
+			margin: 0;
+			min-inline-size: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
 		}
+
+		.cluster {
+			flex: none;
+		}
+	}
+
+	.body {
+		flex: 1;
+		min-block-size: 0;
+		overflow: auto;
+		border: none;
+
+		> p,
+		> ul {
+			margin: 0;
+			padding: var(--space-md);
+		}
+
+		> ul {
+			font-family: ui-monospace, monospace;
+			font-size: var(--text-sm);
+		}
+	}
+
+	ul ul {
+		margin: 0;
+		padding-inline-start: var(--space-md);
+	}
+
+	ul {
+		list-style: none;
+	}
+
+	/* Lines leaf keys up with branch keys, past the chevron */
+	li:not(:has(> details)) {
+		padding-inline-start: calc(1em + var(--space-xs));
+	}
+
+	summary {
+		display: flex;
+		align-items: center;
+		gap: var(--space-xs);
+		list-style: none;
+		cursor: pointer;
+
+		&::-webkit-details-marker {
+			display: none;
+		}
+	}
+
+	details[open] > summary > :global(.chevron) {
+		rotate: 90deg;
+	}
+
+	.key {
+		color: var(--color-muted);
 	}
 </style>

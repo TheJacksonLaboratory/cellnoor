@@ -37,7 +37,12 @@
 	}
 </script>
 
-<FilteredList {limit} count={personList.length}>
+<FilteredList
+	title="People"
+	noun={{ singular: 'person', plural: 'people' }}
+	{limit}
+	count={personList.length}
+>
 	{#snippet filters()}
 		<FilterGroup label="Results">
 			<Sort fields={sortFields} {orderBy} />

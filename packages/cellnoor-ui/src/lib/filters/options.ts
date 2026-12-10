@@ -9,15 +9,14 @@ import {
 } from 'cellnoor-client/cellnoor-types.ts';
 import {
 	formatEmbeddingMatrix,
-	formatEnum,
 	formatFixative,
-	formatSampleMultiplexing,
-	formatSpecies
+	formatLabel,
+	formatSampleMultiplexing
 } from '../format.ts';
 
 function toDisplayMap<T extends string>(
 	values: readonly T[],
-	toText: (value: T) => string = formatEnum
+	toText: (value: T) => string = formatLabel
 ) {
 	return new Map(values.map((v) => [v, toText(v)]));
 }
@@ -29,7 +28,7 @@ export const libraryTypes = toDisplayMap(libraryTypeValues, (v) => v);
 
 export const specimenTypes = toDisplayMap(specimenTypeValues);
 
-export const species = toDisplayMap(speciesValues, formatSpecies);
+export const species = toDisplayMap(speciesValues);
 
 export const fixatives = toDisplayMap(
 	['dithiobis_succinimidylpropionate', 'formaldehyde_derivative'] satisfies Fixative[],
