@@ -14,7 +14,9 @@ pub async fn index_chromium_datasets_ui(
     crate::extract::JsonExtractor(query): crate::extract::JsonExtractor<ChromiumDatasetQuery>,
 ) -> Result<Json<Vec<ChromiumDatasetUi>>, DbError> {
     state
-        .in_transaction(user, async |tx| select_chromium_datasets_ui(tx, &query).await)
+        .in_transaction(user, async |tx| {
+            select_chromium_datasets_ui(tx, &query).await
+        })
         .await
 }
 
@@ -49,7 +51,9 @@ fn map_ui_row(row: &Row) -> ChromiumDatasetUi {
 #[cfg(test)]
 mod test {
     use cellnoor_types::{
-        chromium_dataset::{ChromiumDatasetPredicateInner, ChromiumDatasetQuery, ChromiumDatasetUi},
+        chromium_dataset::{
+            ChromiumDatasetPredicateInner, ChromiumDatasetQuery, ChromiumDatasetUi,
+        },
         operator::UuidOperator,
     };
     use pretty_assertions::assert_eq;
