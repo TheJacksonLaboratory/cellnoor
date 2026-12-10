@@ -131,6 +131,13 @@ export const libraryType: Column<LibraryDetailed> = {
 	text: (l) => l.type
 };
 
+// All specimens in a library belong to one project (the API's libraries query relies on this too)
+export const libraryProject = (projects: Map<string, Named>): Column<LibraryDetailed> => ({
+	group: 'Metadata',
+	label: 'Project',
+	text: (l) => l.specimens[0] && projects.get(l.specimens[0].project_id)?.name
+});
+
 export const preparedBy =(people: Map<string, Named>): Column<LibraryDetailed> => ({
 	group: 'Metadata',
 	label: 'Prepared by',

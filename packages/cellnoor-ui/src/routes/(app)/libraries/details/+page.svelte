@@ -4,6 +4,7 @@
 	import {
 		libraryAttributes,
 		libraryName,
+		libraryProject,
 		libraryType,
 		measurementViews,
 		preparedBy,
@@ -31,14 +32,19 @@
 <DetailsPage {title} label="Library contents" {tabs}>
 	{#snippet children(tab)}
 		{#if tab === 'libraries'}
-			<!-- We pass prepared_by first because it goes in the `Metadata` group, and we want that to appear first -->
+			<!-- We pass project and prepared_by first because they go in the `Metadata` group, and we want that to appear first -->
 			<DetailsTab
 				noun="libraries"
 				label="Libraries"
 				viewLabel="Library view"
 				rows={libraries}
 				name={libraryName}
-				attributes={[preparedBy(people), ...libraryAttributes, libraryType]}
+				attributes={[
+					libraryProject(projects),
+					preparedBy(people),
+					...libraryAttributes,
+					libraryType
+				]}
 				views={measurementViews(libraries, people)}
 			/>
 		{:else}
