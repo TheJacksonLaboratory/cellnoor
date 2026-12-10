@@ -13,6 +13,11 @@ export type Column<T> = {
 
 export type Fact = { group?: string; label: string; value: string; italic?: boolean };
 
+export type Table = { label: string; rows: unknown[]; columns: Column<unknown>[] };
+
+export const table = <T>(label: string, rows: T[], columns: Column<T>[]) =>
+	({ label, rows, columns }) as unknown as Table;
+
 export function partition<T>(rows: T[], columns: Column<T>[]) {
 	const shared: Fact[] = [];
 	const varying: Column<T>[] = [];

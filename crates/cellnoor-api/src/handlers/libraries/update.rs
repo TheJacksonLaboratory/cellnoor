@@ -54,7 +54,7 @@ mod test {
             insert_test_library(&tx, TestChromiumRunKind::Standard, |_| ())
                 .await
                 .unwrap();
-        let id = *inserted.record.id;
+        let id = *inserted.library.record.id;
 
         let pre_update = LibraryUpdate {
             readable_id: crate::db::dummy_data::random_name_for("library"),

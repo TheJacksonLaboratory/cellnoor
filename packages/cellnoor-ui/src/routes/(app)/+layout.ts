@@ -17,6 +17,7 @@ export async function load({ url }) {
 
 	return {
 		projects: new Map(projectList.map((p) => [p.id, p])),
+		projectNames: new Map(projectList.map((p) => [p.id, p.name])),
 		people: new Map(personList.map((p) => [p.id, p])),
 		tenxAssays: new Map(tenxAssayList.map((a) => [a.name, a.name])),
 		canUpdatePeople: permissions.some(

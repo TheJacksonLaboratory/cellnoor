@@ -43,8 +43,7 @@ services:
       start_interval: 0.5s
       timeout: 5s
       retries: 10
-    volumes:
-      [
+    volumes: [
         &db_data_volume db-data:/var/lib/postgresql,
         &db_socket_volume db-socket:/run/postgresql,
         # This is necessary so that the initial data path isn't required during build, just during runtime

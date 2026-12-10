@@ -78,18 +78,20 @@ mod test {
         // The other library's measurements don't belong to `library`, so
         // nothing is deleted
         assert_eq!(
-            delete_library_measurements(&tx, *library.record.id, &other_ids)
+            delete_library_measurements(&tx, *library.library.record.id, &other_ids)
                 .await
                 .unwrap_err(),
             DbError::ResourceNotFound
         );
 
-        delete_library_measurements(&tx, *library.record.id, &ids)
+        delete_library_measurements(&tx, *library.library.record.id, &ids)
             .await
             .unwrap();
 
-        let selected = select_library_by_id(&tx, *library.record.id).await.unwrap();
-        let other_selected = select_library_by_id(&tx, *other_library.record.id)
+        let selected = select_library_by_id(&tx, *library.library.record.id)
+            .await
+            .unwrap();
+        let other_selected = select_library_by_id(&tx, *other_library.library.record.id)
             .await
             .unwrap();
 

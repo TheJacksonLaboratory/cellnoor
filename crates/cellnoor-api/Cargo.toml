@@ -9,8 +9,8 @@ axum.workspace = true
 axum-extra.workspace = true
 camino.workspace = true
 cellnoor-types = { path = "../cellnoor-types", features = [
-    "postgres-types",
-    "schemars",
+  "postgres-types",
+  "schemars",
 ] }
 config.workspace = true
 csv.workspace = true

@@ -49,7 +49,7 @@ mod test {
         let (_, person) = insert_test_person_and_institution(&tx, |_| ())
             .await
             .unwrap();
-        let id = *library.record.id;
+        let id = *library.library.record.id;
 
         // Includes an existing preparer, which must not cause a conflict
         let preparers = [library.preparers[0], person.record.id];

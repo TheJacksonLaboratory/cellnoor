@@ -1,5 +1,6 @@
 select
     library,
+    (cdna).library_type as library_type,
     array_agg(distinct(
         specimen, multiplexing_tag, ocm_barcode_id
     )::tagged_specimen) as specimens,
@@ -13,4 +14,4 @@ select
     ) as preparers
 from chromium_library_to_specimen
 /* {where} */
-group by library
+group by library, (cdna).library_type

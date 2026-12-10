@@ -1,7 +1,6 @@
 use axum::{Json, extract::State};
 use cellnoor_types::{
-    SimpleLinks,
-    library::{LibraryDetailed, LibraryQuery, SavedLibraryRecord},
+    library::{LibraryDetailed, LibraryQuery},
     suspension_pool::SavedTaggedSpecimenRecord,
 };
 use deadpool_postgres::tokio_postgres::Row;
@@ -9,7 +8,10 @@ use deadpool_postgres::tokio_postgres::Row;
 use crate::{
     auth::AuthUser,
     db::{self, DbError, FilterableSqlBuilder},
-    handlers::suspension_pools::index_compact::tagged_specimen_from_record,
+    handlers::{
+        libraries::index_compact::map_compact_row,
+        suspension_pools::index_compact::tagged_specimen_from_record,
+    },
     state::AppState,
 };
 
@@ -40,12 +42,10 @@ pub(in super::super) async fn select_libraries_detailed(
 }
 
 fn map_detailed_row(row: &Row) -> LibraryDetailed {
-    let record: SavedLibraryRecord = row.get("library");
     let specimens: Vec<SavedTaggedSpecimenRecord> = row.get("specimens");
 
     LibraryDetailed {
-        links: SimpleLinks::from_str_and_id("/libraries", record.id),
-        record,
+        library: map_compact_row(row),
         specimens: specimens
             .into_iter()
             .map(tagged_specimen_from_record)
