@@ -7,7 +7,7 @@ import { toLimit, toOrderBy, toPredicates } from '#lib/filters/utils.ts';
 import { datasetFilterFieldParsers } from './field-parsers.ts';
 import { SvelteSet } from 'svelte/reactivity';
 
-export async function load({ url, parent }) {
+export async function load({ url }) {
 	const orderBy = toOrderBy<ChromiumDatasetField>(url.searchParams, 'delivered_at');
 	const limit = toLimit(url.searchParams);
 
@@ -26,9 +26,5 @@ export async function load({ url, parent }) {
 		})
 		.then(unwrap);
 
-	const { projects } = await parent();
-
-	const projectNames = new Map(projects.entries().map(([id, p]) => [id, p.name]));
-
-	return { datasets, selected: new SvelteSet<string>(), projectNames, orderBy, limit };
+	return { datasets, selected: new SvelteSet<string>(), orderBy, limit };
 }

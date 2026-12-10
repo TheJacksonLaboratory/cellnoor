@@ -154,9 +154,12 @@ export function uniqueSpecimens(datasets: Dataset[]) {
 	);
 }
 
-export const libraryName: Column<LibraryCompact> = { label: 'Library', text: (l) => l.readable_id };
+export const libraryName: Column<Omit<LibraryCompact, 'type' | 'links'>> = {
+	label: 'Library',
+	text: (l) => l.readable_id
+};
 
-export const libraryAttributes: Column<LibraryCompact>[] = [
+export const libraryAttributes: Column<Omit<LibraryCompact, 'type' | 'links'>>[] = [
 	{
 		label: 'Target reads per cell',
 		text: (l) => formatValue(l.target_reads_per_cell),

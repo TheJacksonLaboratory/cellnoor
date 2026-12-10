@@ -13,6 +13,9 @@
 	import Sort from '#lib/filters/Sort.svelte';
 	import PageSize from '#lib/filters/PageSize.svelte';
 	import type { ChromiumDatasetField } from 'cellnoor-client/cellnoor-types.ts';
+	import SpecimenFilters from '#lib/filters/SpecimenFilters.svelte';
+	import { SpecimenFormFieldName } from '#lib/filters/specimen.ts';
+	import SpecimenNames from '#lib/SpecimenNames.svelte';
 	import { FormFieldName } from './field-parsers.ts';
 
 	let { data } = $props();
@@ -23,8 +26,6 @@
 		['delivered_at', 'Date delivered'],
 		['name', 'Name']
 	]);
-
-	const SPECIMEN_LIMIT = 8;
 </script>
 
 <FilteredList
@@ -50,7 +51,7 @@
 		<FilterGroup label="Dataset">
 			<TagInput name={FormFieldName.Name} label="Name" />
 			<MultiSelectFilter
-				name={FormFieldName.SpecimenProjectId}
+				name={SpecimenFormFieldName.ProjectId}
 				label="Project"
 				options={projectNames}
 			/>
@@ -73,39 +74,7 @@
 				options={options.libraryTypes}
 			/>
 		</FilterGroup>
-		<FilterGroup label="Specimen">
-			<TagInput name={FormFieldName.SpecimenName} label="Name" />
-			<MultiSelectFilter
-				name={FormFieldName.SpecimenType}
-				label="Type"
-				options={options.specimenTypes}
-			/>
-			<MultiSelectFilter
-				name={FormFieldName.SpecimenSpecies}
-				label="Species"
-				options={options.species}
-			/>
-			<MultiSelectFilter
-				name={FormFieldName.SpecimenEmbeddedIn}
-				label="Embedded in"
-				options={options.embeddingMatrices}
-			/>
-			<MultiSelectFilter
-				name={FormFieldName.SpecimenFixative}
-				label="Fixative"
-				options={options.fixatives}
-			/>
-			<MultiSelectFilter
-				name={FormFieldName.SpecimenThermalPreservationMethod}
-				label="Thermal preservation method"
-				options={options.thermalPreservationMethods}
-			/>
-			<DateRange
-				from={FormFieldName.SpecimenReceivedFrom}
-				to={FormFieldName.SpecimenReceivedTo}
-				label="Date received"
-			/>
-		</FilterGroup>
+		<SpecimenFilters />
 	{/snippet}
 
 	{#if datasets.length}
@@ -123,14 +92,7 @@
 					}
 					checkbox={{ form: 'view-details', name: 'ids', value: id }}
 				>
-					<div class="cluster">
-						{#each ds.specimen_names.slice(0, SPECIMEN_LIMIT) as name (name)}
-							<span>{name}</span>
-						{/each}
-						{#if ds.specimen_names.length > SPECIMEN_LIMIT}
-							<span class="muted">+{ds.specimen_names.length - SPECIMEN_LIMIT} more</span>
-						{/if}
-					</div>
+					<SpecimenNames names={ds.specimen_names} />
 					<div class="muted">
 						{formatAssayWithMultiplexing({
 							name: ds.assay_name,
