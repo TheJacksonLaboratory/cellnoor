@@ -60,7 +60,10 @@ export function formatSampleMultiplexing(sampleMultiplexing: SampleMultiplexing)
 	return sampleMultiplexing === 'on_chip_multiplexing' ? 'OCM' : formatLabel(sampleMultiplexing);
 }
 
-export function formatAssayWithMultiplexing({ name, sample_multiplexing }: TenxAssay) {
+export function formatAssayWithMultiplexing({
+	name,
+	sample_multiplexing
+}: Pick<TenxAssay, 'name' | 'sample_multiplexing'>) {
 	if (!sample_multiplexing) {
 		return name;
 	}

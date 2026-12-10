@@ -111,9 +111,7 @@
 	{#if datasets.length}
 		<ul class="divided">
 			{#each datasets as ds (ds.id)}
-				{const { id } = $derived(ds)}
-				<!-- All specimens in a dataset share the same species and project -->
-				{const { species, project_id } = $derived(ds.specimens[0])}
+				{const { id, species, project_id } = $derived(ds)}
 				{const project = $derived(projects.get(project_id))}
 				<ListRow
 					title={ds.name}
@@ -126,15 +124,18 @@
 					checkbox={{ form: 'view-details', name: 'ids', value: id }}
 				>
 					<div class="cluster">
-						{#each ds.specimens.slice(0, SPECIMEN_LIMIT) as s (`${s.id}${s.ocm_barcode_id}${s.multiplexing_tag?.tag_id}`)}
-							<span>{s.name}</span>
+						{#each ds.specimen_names.slice(0, SPECIMEN_LIMIT) as name (name)}
+							<span>{name}</span>
 						{/each}
-						{#if ds.specimens.length > SPECIMEN_LIMIT}
-							<span class="muted">+{ds.specimens.length - SPECIMEN_LIMIT} more</span>
+						{#if ds.specimen_names.length > SPECIMEN_LIMIT}
+							<span class="muted">+{ds.specimen_names.length - SPECIMEN_LIMIT} more</span>
 						{/if}
 					</div>
 					<div class="muted">
-						{formatAssayWithMultiplexing(ds.assay)} · <i>{formatLabel(species)}</i> · Delivered
+						{formatAssayWithMultiplexing({
+							name: ds.assay_name,
+							sample_multiplexing: ds.assay_sample_multiplexing
+						})} · <i>{formatLabel(species)}</i> · Delivered
 						<Time datetime={ds.delivered_at} />
 					</div>
 				</ListRow>

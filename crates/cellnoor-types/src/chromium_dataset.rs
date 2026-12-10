@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use csvranger::TenxCsvValue;
 use indexmap::IndexMap;
+use jiff::Timestamp;
 use macro_attributes::{base_model, select};
 #[cfg(all(feature = "postgres-types", feature = "schemars"))]
 use postgres_types::Json;
@@ -23,8 +24,9 @@ use crate::{
     probe_set::{CustomProbeSetHeader, PredesignedProbeSetHeader},
     reference_package::ReferencePackage,
     simple_links::SimpleLinks,
+    specimen::Species,
     suspension_pool::TaggedSpecimen,
-    tenx_assay::TenxAssay,
+    tenx_assay::{SampleMultiplexing, TenxAssay},
 };
 
 mod query;
@@ -74,6 +76,18 @@ pub struct ChromiumDatasetCompact {
     #[cfg_attr(feature = "serde", serde(flatten))]
     pub record: SavedChromiumDatasetRecord,
     pub links: SimpleLinks,
+}
+
+#[base_model]
+pub struct ChromiumDatasetUi {
+    pub id: Uuid,
+    pub name: NonemptyString,
+    pub delivered_at: Timestamp,
+    pub assay_name: NonemptyString,
+    pub assay_sample_multiplexing: Option<SampleMultiplexing>,
+    pub species: Species,
+    pub project_id: Uuid,
+    pub specimen_names: Vec<NonemptyString>,
 }
 
 #[base_model]
