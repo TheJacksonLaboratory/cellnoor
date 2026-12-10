@@ -1,5 +1,8 @@
 import { describe, expect, mock, test } from 'bun:test';
-import type { ChromiumDatasetDetailed, KeySpecimenMetrics } from 'cellnoor-client/cellnoor-types.ts';
+import type {
+	ChromiumDatasetDetailed,
+	KeySpecimenMetrics
+} from 'cellnoor-client/cellnoor-types.ts';
 
 mock.module('$app/paths', () => ({ resolve: (route: string) => route }));
 

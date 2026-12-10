@@ -138,7 +138,7 @@ export const libraryProject = (projects: Map<string, Named>): Column<LibraryDeta
 	text: (l) => l.specimens[0] && projects.get(l.specimens[0].project_id)?.name
 });
 
-export const preparedBy =(people: Map<string, Named>): Column<LibraryDetailed> => ({
+export const preparedBy = (people: Map<string, Named>): Column<LibraryDetailed> => ({
 	group: 'Metadata',
 	label: 'Prepared by',
 	text: (l) =>
@@ -159,10 +159,7 @@ type MeasurementRow<D extends Data = Data> = {
 	data: D;
 };
 
-export function measurementViews(
-	libraries: LibraryDetailed[],
-	people: Map<string, Named>
-): View[] {
+export function measurementViews(libraries: LibraryDetailed[], people: Map<string, Named>): View[] {
 	const common: Column<MeasurementRow>[] = [
 		{
 			label: 'Library',
@@ -201,9 +198,7 @@ export function measurementViews(
 	);
 
 	function view<M extends Method>(method: M): View[] {
-		const methodRows = rows.filter(
-			(r): r is MeasurementRow<DataOf<M>> => r.data.type === method
-		);
+		const methodRows = rows.filter((r): r is MeasurementRow<DataOf<M>> => r.data.type === method);
 
 		if (!methodRows.length) {
 			return [];
