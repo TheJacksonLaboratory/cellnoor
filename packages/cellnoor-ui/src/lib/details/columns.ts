@@ -20,10 +20,12 @@ export function uniqueBy<T>(items: T[], key: (item: T) => string) {
 	return [...new Map(items.map((item) => [key(item), item])).values()];
 }
 
+export const specimenHref = (id: string) => resolve(`/(app)/specimens/details?ids=${id}`);
+
 export const specimenName: Column<TaggedSpecimen> = {
 	label: 'Specimen',
 	text: (s) => s.name,
-	href: (s) => resolve('/(app)/specimens/[id]', { id: s.id })
+	href: (s) => specimenHref(s.id)
 };
 
 export function specimenAttributes(
