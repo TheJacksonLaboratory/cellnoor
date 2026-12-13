@@ -16,7 +16,7 @@
 
 	let { data } = $props();
 
-	const { projectList, personNames, orderBy, limit } = $derived(data);
+	const { projectList, projectNames, personNames, orderBy, limit } = $derived(data);
 
 	const sortFields = new Map<ProjectField, string>([
 		['started_at', 'Date started'],
@@ -32,7 +32,7 @@
 			<PageSize {limit} />
 		</FilterGroup>
 		<FilterGroup label="Project">
-			<TagInput name={FormFieldName.Name} label="Name" />
+			<MultiSelectFilter name={FormFieldName.Id} label="Name" options={projectNames} />
 			<MultiSelectFilter name={FormFieldName.CreatedBy} label="Created by" options={personNames} />
 			<DateRange from={FormFieldName.ActiveFrom} to={FormFieldName.ActiveTo} label="Active" />
 		</FilterGroup>
