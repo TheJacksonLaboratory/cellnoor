@@ -53,7 +53,9 @@
 	async function addMembers(e: SubmitEvent) {
 		e.preventDefault();
 
-		if (await mutate(cellnoorClient.POST('/projects/{id}/people', { params, body: toAdd }), 'Added')) {
+		if (
+			await mutate(cellnoorClient.POST('/projects/{id}/people', { params, body: toAdd }), 'Added')
+		) {
 			toAdd = [];
 		}
 	}
@@ -70,7 +72,10 @@
 		class="button"
 		aria-label="Remove {person.name}"
 		onclick={() =>
-			mutate(cellnoorClient.DELETE('/projects/{id}/people', { params, body: [person.id] }), 'Removed')}
+			mutate(
+				cellnoorClient.DELETE('/projects/{id}/people', { params, body: [person.id] }),
+				'Removed'
+			)}
 	>
 		Remove
 	</button>
