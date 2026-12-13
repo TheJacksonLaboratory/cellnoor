@@ -12,7 +12,8 @@
 	import PageSize from '#lib/filters/PageSize.svelte';
 	import SpecimenFilters from '#lib/filters/SpecimenFilters.svelte';
 	import { SpecimenFormFieldName } from '#lib/filters/specimen.ts';
-	import { specimenHref } from '#lib/details/columns.ts';
+	import SpecimenList from '#lib/SpecimenList.svelte';
+	import ViewDetails from '#lib/ViewDetails.svelte';
 	import type { SpecimenField } from 'cellnoor-client/cellnoor-types.ts';
 	import { FormFieldName } from './field-parsers.ts';
 
@@ -31,9 +32,7 @@
 	{#snippet toolbar()}
 		{#if specimens.length}
 			<SelectionToolbar {selected} ids={specimens.map((s) => s.id)} />
-			<form id="view-details" method="get" action={resolve('/(app)/specimens/details')}>
-				<button class="button" disabled={!selected.size}>View details</button>
-			</form>
+			<ViewDetails {selected} action={resolve('/(app)/specimens/details')} />
 		{/if}
 	{/snippet}
 
@@ -53,28 +52,7 @@
 	{/snippet}
 
 	{#if specimens.length}
-		<ul class="divided">
-			{#each specimens as specimen (specimen.id)}
-				{const { id, project_id } = $derived(specimen)}
-				{const project = $derived(projects.get(project_id))}
-				<ListRow
-					title={specimen.name}
-					href={specimenHref(id)}
-					subtitle={project?.name}
-					subtitleHref={project && resolve('/(app)/projects/[id]', { id: project_id })}
-					bind:checked={
-						() => selected.has(id), (checked) => (checked ? selected.add(id) : selected.delete(id))
-					}
-					checkbox={{ form: 'view-details', name: 'ids', value: id }}
-				>
-					<div class="muted">
-						{specimen.readable_id} · {formatLabel(specimen.type_)} ·
-						<i>{formatLabel(specimen.species)}</i> · {specimen.tissue} · Received
-						<Time datetime={specimen.received_or_created_at} />
-					</div>
-				</ListRow>
-			{/each}
-		</ul>
+		<SpecimenList {specimens} {projects} {selected} />
 	{:else}
 		<p>No specimens match these filters.</p>
 	{/if}

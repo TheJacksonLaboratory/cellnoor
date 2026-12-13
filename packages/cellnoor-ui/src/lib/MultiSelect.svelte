@@ -43,7 +43,11 @@
 			</Combobox.Trigger>
 		</div>
 		<Combobox.Portal>
-			<Combobox.Content class="card menu" style="inline-size: var(--bits-combobox-anchor-width)">
+			<!-- bits-ui copies the z-index into the element it uses to position the dropdown, so we set this z-index to make sure the dropdown is on top of everything else -->
+			<Combobox.Content
+				class="card menu"
+				style="inline-size: var(--bits-combobox-anchor-width); z-index: 1"
+			>
 				{#each filteredOptions as [optValue, optText] (optValue)}
 					<Combobox.Item class="menu-item" value={optValue} label={optText}>
 						{#snippet children({ selected })}

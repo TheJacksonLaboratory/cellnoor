@@ -11,7 +11,7 @@
 	}: {
 		title: string;
 		label: string;
-		tabs: { value: T; label: string; count: number }[];
+		tabs: { value: T; label: string; count?: number }[];
 		children: Snippet<[T]>;
 	} = $props();
 
@@ -42,7 +42,9 @@
 					aria-current={t.value === tab ? 'page' : undefined}
 				>
 					{t.label}
-					<span class="count">{t.count}</span>
+					{#if t.count !== undefined}
+						<span class="count">{t.count}</span>
+					{/if}
 				</a>
 			{/each}
 		</nav>

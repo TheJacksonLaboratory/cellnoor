@@ -10,7 +10,7 @@ export async function load({ url, parent, depends }) {
 	const limit = toLimit(url.searchParams);
 
 	const projectList = await cellnoorClient
-		.POST('/projects/search/detailed', {
+		.POST('/projects/search', {
 			body: {
 				filter: {
 					all_of: toPredicates<ProjectPredicate>(projectFilterFieldParsers, url.searchParams)

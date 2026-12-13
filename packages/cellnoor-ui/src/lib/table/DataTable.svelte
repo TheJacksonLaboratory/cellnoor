@@ -8,13 +8,15 @@
 		rows,
 		columns,
 		fill = false,
-		toolbar
+		toolbar,
+		actions
 	}: {
 		label: string;
 		rows: T[];
 		columns: Column<T>[];
 		fill?: boolean;
 		toolbar?: Snippet<[Snippet]>;
+		actions?: Snippet<[T]>;
 	} = $props();
 
 	let query = $state('');
@@ -52,6 +54,9 @@
 							{column.label}
 						</th>
 					{/each}
+					{#if actions}
+						<th scope="col"><span class="visually-hidden">Actions</span></th>
+					{/if}
 				</tr>
 			</thead>
 			<tbody>
@@ -74,6 +79,9 @@
 								{/if}
 							</svelte:element>
 						{/each}
+						{#if actions}
+							<td>{@render actions(row)}</td>
+						{/if}
 					</tr>
 				{/each}
 			</tbody>
@@ -94,6 +102,8 @@
 	.scroller {
 		max-block-size: 40rem;
 		container-type: scroll-state;
+		/* Keeps the sticky cells' z-indexes inside the table, so they can't cover dropdowns */
+		isolation: isolate;
 
 		/* Inside the box, so a container that clips its edges can't hide it */
 		&:focus-visible {

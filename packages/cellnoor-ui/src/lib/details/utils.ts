@@ -12,7 +12,7 @@ export function hrefWith(
 		next.searchParams.set(name, value);
 	}
 
-	return next.search;
+	return next.pathname + next.search;
 }
 
 export const sharedCaption = (n: number, noun: string) =>
