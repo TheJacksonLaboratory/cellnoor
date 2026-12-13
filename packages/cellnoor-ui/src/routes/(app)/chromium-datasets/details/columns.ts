@@ -12,7 +12,7 @@ import {
 	needsDecimals
 } from '#lib/format.ts';
 import { table, type Column } from '#lib/table/columns.ts';
-import { uniqueBy, type View } from '#lib/details/columns.ts';
+import { specimenHref, uniqueBy, type View } from '#lib/details/columns.ts';
 
 type Dataset = ChromiumDatasetDetailed;
 
@@ -110,7 +110,7 @@ export function metricViews(datasets: Dataset[]): View[] {
 			{
 				label: 'Specimen',
 				text: (r) => r.specimen_name,
-				href: (r) => resolve('/(app)/specimens/[id]', { id: r.specimen_id })
+				href: (r) => specimenHref(r.specimen_id)
 			},
 			...(namesRepeat ? [{ label: 'Dataset', text: (r: MetricRow) => r.dataset }] : []),
 			...[...metricNames].map((name): Column<MetricRow> => {

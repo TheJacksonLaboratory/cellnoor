@@ -1,13 +1,17 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import FilterGroup from './FilterGroup.svelte';
 	import MultiSelectFilter from './MultiSelectFilter.svelte';
 	import TagInput from './TagInput.svelte';
 	import DateRange from './DateRange.svelte';
 	import * as options from './options.ts';
 	import { SpecimenFormFieldName } from './specimen.ts';
+
+	let { children }: { children?: Snippet } = $props();
 </script>
 
 <FilterGroup label="Specimen">
+	{@render children?.()}
 	<TagInput name={SpecimenFormFieldName.Name} label="Name" />
 	<MultiSelectFilter
 		name={SpecimenFormFieldName.Type}
