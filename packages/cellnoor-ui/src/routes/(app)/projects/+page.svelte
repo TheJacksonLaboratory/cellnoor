@@ -41,32 +41,7 @@
 	{#if projectList.length}
 		<ul class="divided">
 			{#each projectList as project (project.id)}
-				{const { id } = $derived(project)}
-				<ListRow title={project.name} href={resolve('/(app)/projects/[id]', { id })}>
-					<div class="muted">
-						Created by {personNames.get(project.created_by)} ·
-						<Time datetime={project.active_period.started_at} />
-
-						{#if project.active_period.ended_at}
-							- <Time datetime={project.active_period.ended_at} />
-						{/if}
-					</div>
-					<Members
-						label="Members"
-						members={project.members}
-						options={personNames}
-						add={(people) =>
-							cellnoorClient.POST('/projects/{id}/people', {
-								params: { path: { id } },
-								body: people
-							})}
-						remove={(people) =>
-							cellnoorClient.DELETE('/projects/{id}/people', {
-								params: { path: { id } },
-								body: people
-							})}
-					/>
-				</ListRow>
+				<ListRow title={project.name} href={resolve('/(app)/projects/[id]', { id: project.id })} />
 			{/each}
 		</ul>
 	{:else}

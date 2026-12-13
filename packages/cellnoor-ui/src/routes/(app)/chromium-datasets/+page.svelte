@@ -15,7 +15,8 @@
 	import type { ChromiumDatasetField } from 'cellnoor-client/cellnoor-types.ts';
 	import SpecimenFilters from '#lib/filters/SpecimenFilters.svelte';
 	import { SpecimenFormFieldName } from '#lib/filters/specimen.ts';
-	import SpecimenNames from '#lib/SpecimenNames.svelte';
+	import ChromiumDatasetList from '#lib/ChromiumDatasetList.svelte';
+	import ViewDetails from '#lib/ViewDetails.svelte';
 	import { FormFieldName } from './field-parsers.ts';
 
 	let { data } = $props();
@@ -37,9 +38,7 @@
 	{#snippet toolbar()}
 		{#if datasets.length}
 			<SelectionToolbar {selected} ids={datasets.map((ds) => ds.id)} />
-			<form id="view-details" method="get" action={resolve('/(app)/chromium-datasets/details')}>
-				<button class="button" disabled={!selected.size}>View details</button>
-			</form>
+			<ViewDetails {selected} action={resolve('/(app)/chromium-datasets/details')} />
 		{/if}
 	{/snippet}
 
@@ -78,31 +77,7 @@
 	{/snippet}
 
 	{#if datasets.length}
-		<ul class="divided">
-			{#each datasets as ds (ds.id)}
-				{const { id, species, project_id } = $derived(ds)}
-				{const project = $derived(projects.get(project_id))}
-				<ListRow
-					title={ds.name}
-					href={resolve(`/(app)/chromium-datasets/details?ids=${id}`)}
-					subtitle={project?.name}
-					subtitleHref={project && resolve('/(app)/projects/[id]', { id: project_id })}
-					bind:checked={
-						() => selected.has(id), (checked) => (checked ? selected.add(id) : selected.delete(id))
-					}
-					checkbox={{ form: 'view-details', name: 'ids', value: id }}
-				>
-					<SpecimenNames names={ds.specimen_names} />
-					<div class="muted">
-						{formatAssayWithMultiplexing({
-							name: ds.assay_name,
-							sample_multiplexing: ds.assay_sample_multiplexing
-						})} · <i>{formatLabel(species)}</i> · Delivered
-						<Time datetime={ds.delivered_at} />
-					</div>
-				</ListRow>
-			{/each}
-		</ul>
+		<ChromiumDatasetList {datasets} {projects} {selected} />
 	{:else}
 		<p>No datasets match these filters.</p>
 	{/if}

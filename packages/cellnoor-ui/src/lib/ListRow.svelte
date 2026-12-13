@@ -9,7 +9,6 @@
 		subtitle,
 		subtitleHref,
 		checked = $bindable(),
-		checkbox,
 		children
 	}: {
 		title: string;
@@ -17,14 +16,13 @@
 		subtitle?: string;
 		subtitleHref?: ResolvedPathname;
 		checked?: boolean;
-		checkbox?: Pick<HTMLInputAttributes, 'form' | 'name' | 'value'>;
 		children?: Snippet;
 	} = $props();
 </script>
 
 <li>
 	{#if checked !== undefined}
-		<input type="checkbox" aria-label="Select {title}" bind:checked {...checkbox} />
+		<input type="checkbox" aria-label="Select {title}" bind:checked />
 	{/if}
 	<div class="stack">
 		<div>
