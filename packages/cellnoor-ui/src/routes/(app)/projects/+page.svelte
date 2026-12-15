@@ -1,16 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import FilteredList from '#lib/FilteredList.svelte';
-	import { cellnoorClient } from '#lib/client.ts';
 	import DateRange from '#lib/filters/DateRange.svelte';
 	import FilterGroup from '#lib/filters/FilterGroup.svelte';
 	import MultiSelectFilter from '#lib/filters/MultiSelectFilter.svelte';
 	import PageSize from '#lib/filters/PageSize.svelte';
 	import Sort from '#lib/filters/Sort.svelte';
-	import TagInput from '#lib/filters/TagInput.svelte';
 	import ListRow from '#lib/ListRow.svelte';
-	import Members from '#lib/Members.svelte';
-	import Time from '#lib/Time.svelte';
 	import type { ProjectField } from 'cellnoor-client/cellnoor-types.ts';
 	import { FormFieldName } from './field-parsers.ts';
 

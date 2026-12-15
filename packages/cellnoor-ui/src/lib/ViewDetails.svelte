@@ -11,3 +11,15 @@
 	{/each}
 	<button class="button" disabled={!selected.size}>View details</button>
 </form>
+
+<style>
+	.button:not(:disabled) {
+		border-color: var(--color-accent);
+		background: var(--color-accent);
+		color: white;
+
+		&:hover {
+			background: color-mix(in oklab, var(--color-accent) 85%, black);
+		}
+	}
+</style>

@@ -6,9 +6,6 @@
 	import TagInput from '#lib/filters/TagInput.svelte';
 	import DateRange from '#lib/filters/DateRange.svelte';
 	import * as options from '#lib/filters/options.ts';
-	import ListRow from '#lib/ListRow.svelte';
-	import Time from '#lib/Time.svelte';
-	import { formatAssayWithMultiplexing, formatLabel } from '#lib/format.ts';
 	import SelectionToolbar from '#lib/SelectionToolbar.svelte';
 	import Sort from '#lib/filters/Sort.svelte';
 	import PageSize from '#lib/filters/PageSize.svelte';

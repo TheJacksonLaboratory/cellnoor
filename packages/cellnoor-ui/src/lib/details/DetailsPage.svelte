@@ -35,7 +35,6 @@
 			data-sveltekit-reset="false"
 		>
 			{#each tabs as t (t.value)}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 				<a
 					class="tab"
 					href={hrefWith(page.url, 'tab', t.value, tabs[0].value)}

@@ -63,11 +63,15 @@
 	}
 
 	nav {
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 1;
 		display: flex;
 		align-items: center;
 		gap: var(--space-lg);
-		min-block-size: 3.5rem;
+		block-size: var(--nav-block-size);
 		border-block-end: 1px solid var(--color-border);
+		background: white;
 	}
 
 	.brand {

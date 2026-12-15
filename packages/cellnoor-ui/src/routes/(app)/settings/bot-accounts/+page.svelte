@@ -72,7 +72,13 @@
 	{#snippet actions()}
 		<form class="panel" onsubmit={createBotAccount}>
 			<h2 class="panel-header">New bot account</h2>
+
 			<div class="stack panel-body">
+				<p>
+					Bot accounts allow you to script against the cellnoor RESTful API as a "bot" or "service".
+					This is useful when you want to share your API key with others (for example on shared
+					computing resources) without using a personal API key.
+				</p>
 				<label class="field">
 					<span class="label">Description</span>
 					<input class="input" name="description" />

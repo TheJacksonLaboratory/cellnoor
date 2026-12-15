@@ -24,8 +24,8 @@
 
 	aside {
 		position: sticky;
-		inset-block-start: var(--space-md);
-		max-block-size: calc(100dvh - 2 * var(--space-md));
+		inset-block-start: calc(var(--nav-block-size) + var(--space-md));
+		max-block-size: calc(100dvh - var(--nav-block-size) - 2 * var(--space-md));
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		/* A scroll box clips anything drawn outside it: this leaves room for focus rings and the scrollbar without moving the content */
