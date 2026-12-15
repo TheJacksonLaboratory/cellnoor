@@ -48,7 +48,6 @@
 				data-sveltekit-reset="false"
 			>
 				{#each allViews as v (v.slug)}
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 					<a
 						href={hrefWith(page.url, 'view', v.slug, allViews[0].slug)}
 						aria-current={v.slug === view.slug ? 'page' : undefined}
