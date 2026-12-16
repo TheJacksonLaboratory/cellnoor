@@ -2,7 +2,7 @@ use macro_attributes::{predicate_enum, predicate_enum_wrapper, sort_field_enum};
 
 use crate::{
     Relation,
-    cdna::CdnaPredicate,
+    cdna::{CdnaPredicate, LibraryTypeOperator},
     library::SavedLibraryRecord,
     operator::{
         I32Operator, I64Operator, JsonOperator, StringOperator, TimestampOperator, UuidOperator,
@@ -16,6 +16,7 @@ use crate::{
 pub enum LibraryPredicateInner {
     Id(UuidOperator),
     ReadableId(StringOperator),
+    Type(LibraryTypeOperator),
     CdnaId(UuidOperator),
     SingleIndexSetName(StringOperator),
     DualIndexSetName(StringOperator),

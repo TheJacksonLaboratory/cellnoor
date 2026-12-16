@@ -4,14 +4,16 @@ use LibraryType::{ChromatinAccessibility, GeneExpression};
 use cellnoor_types::cdna::creation::LibraryType;
 use csvranger::TenxCsvValue;
 
-use super::renamed_metrics::*;
-use crate::handlers::chromium_datasets::index_detailed::{MetricsExtractedCsvRow, PSEUDO_BARCODE};
+use super::renamed_specimen_metrics::*;
+use crate::handlers::chromium_datasets::index_detailed::{
+    ExtractedMetric, MetricTarget, PSEUDO_BARCODE,
+};
 
 pub(super) fn extract_key_metrics_from_standard_csv<'a>(
     csv: &'a [HashMap<String, TenxCsvValue>],
     pipeline: &str,
     pipeline_command: &str,
-) -> Option<impl Iterator<Item = MetricsExtractedCsvRow<'a>>> {
+) -> Option<impl Iterator<Item = ExtractedMetric<'a>>> {
     let metric_renaming = STANDARD_CSV_METRICS_RENAMING.get(&(pipeline, pipeline_command))?;
 
     let processed = csv
@@ -24,20 +26,21 @@ pub(super) fn extract_key_metrics_from_standard_csv<'a>(
 fn extract_info_from_row<'a>(
     row: &'a HashMap<String, TenxCsvValue>,
     metric_renaming: &[(&'static str, LibraryType, &'static str)],
-) -> impl Iterator<Item = MetricsExtractedCsvRow<'a>> {
+) -> impl Iterator<Item = ExtractedMetric<'a>> {
     let specimen_barcode = match row.get("Sample barcodes") {
         Some(TenxCsvValue::String(bc)) if !bc.is_empty() && bc != "---" => bc,
         _ => PSEUDO_BARCODE,
     };
 
     let old_name_to_parsed_row = |(old_name, library_type, renamed_metric)| {
-        row.get(old_name)
-            .map(|metric_value| MetricsExtractedCsvRow {
-                library_type,
-                specimen_barcode,
-                renamed_metric,
-                metric_value,
-            })
+        row.get(old_name).map(|metric_value| ExtractedMetric {
+            library_type,
+            target: MetricTarget::Specimen {
+                barcode: specimen_barcode,
+            },
+            renamed_metric,
+            metric_value,
+        })
     };
 
     metric_renaming

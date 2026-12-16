@@ -5,8 +5,8 @@ use cellnoor_types::{
     cdna::creation::LibraryType,
     chromium_dataset::{
         ChromiumDatasetDetailed, ChromiumDatasetDetailedLinks, ChromiumDatasetParsedFileData,
-        ChromiumDatasetParsedFileRecord, ChromiumDatasetQuery, KeySpecimenMetrics,
-        SavedChromiumDatasetRecord,
+        ChromiumDatasetParsedFileRecord, ChromiumDatasetQuery, KeyLibraryMetrics,
+        KeySpecimenMetrics, SavedChromiumDatasetRecord,
     },
     chromium_run::creation::ocm::OcmBarcodeId,
     file_tree::{FileTreeNode, FileTreeNodeKind},
@@ -39,7 +39,7 @@ use crate::{
 };
 
 mod process_transposed_csv;
-mod renamed_metrics;
+mod renamed_specimen_metrics;
 mod standard_csv;
 
 pub async fn index_chromium_datasets_detailed(
@@ -81,13 +81,13 @@ fn map_detailed_row(row: &Row) -> ChromiumDatasetDetailed {
 
     let parsed_files: Vec<_> = row.get("parsed_files");
 
-    let library_type_specimen_metrics_map = create_library_type_specimen_metrics_map(&specimens);
+    let specimen_metrics_map = create_specimen_metrics_map(&specimens);
     let extracted_metrics = extract_metrics_from_parsed_files(
         &parsed_files,
         record.pipeline_name.as_ref(),
         record.pipeline_command.as_ref(),
     );
-    let key_metrics = build_key_metrics(library_type_specimen_metrics_map, extracted_metrics);
+    let key_specimen_metrics = build_key_specimen_metrics(specimen_metrics_map, extracted_metrics);
 
     ChromiumDatasetDetailed {
         links: chromium_dataset_detailed_links(record.id, &raw_files),
@@ -102,14 +102,14 @@ fn map_detailed_row(row: &Row) -> ChromiumDatasetDetailed {
             .map(tagged_specimen_from_record)
             .collect(),
         chromium_run: chromium_run_from_record(chromium_run),
-        key_metrics,
+        key_specimen_metrics,
         files: create_file_tree(&raw_files, parsed_files),
     }
 }
 
 static PSEUDO_BARCODE: &str = "specimen";
 
-fn create_library_type_specimen_metrics_map<'a>(
+fn create_specimen_metrics_map<'a>(
     specimens: &'a [SavedTaggedSpecimenRecord],
 ) -> IndexMap<(LibraryType, &'a str), KeySpecimenMetrics> {
     let extract_tag = |SavedTaggedSpecimenRecord {
@@ -134,7 +134,7 @@ fn create_library_type_specimen_metrics_map<'a>(
                 specimen_id: **id,
                 specimen_readable_id: readable_id.clone(),
                 specimen_name: name.clone(),
-                renamed_metrics: IndexMap::with_capacity(8),
+                renamed_metrics: IndexMap::with_capacity(32),
             },
         )
     };
@@ -151,9 +151,36 @@ fn create_library_type_specimen_metrics_map<'a>(
     metrics_map
 }
 
-struct MetricsExtractedCsvRow<'a> {
+fn create_library_metrics_map<'a>(
+    libraries: &[SavedLibraryRecord],
+) -> IndexMap<LibraryType, KeyLibraryMetrics> {
+    let mut map: IndexMap<_, _> = libraries
+        .iter()
+        .map(|l| {
+            (
+                l.type_,
+                KeyLibraryMetrics {
+                    library_id: *l.id,
+                    library_readable_id: l.readable_id.clone(),
+                    renamed_metrics: IndexMap::with_capacity(32),
+                },
+            )
+        })
+        .collect();
+
+    map.sort_by_key(|lt, _| *lt);
+
+    map
+}
+
+enum MetricTarget<'a> {
+    Library,
+    Specimen { barcode: &'a str },
+}
+
+struct ExtractedMetric<'a> {
     library_type: LibraryType,
-    specimen_barcode: &'a str,
+    target: MetricTarget<'a>,
     renamed_metric: &'static str,
     metric_value: &'a TenxCsvValue,
 }
@@ -162,7 +189,7 @@ fn extract_metrics_from_parsed_files<'a>(
     parsed_files: &'a [ChromiumDatasetParsedFileRecord],
     pipeline: &str,
     pipeline_command: &str,
-) -> impl Iterator<Item = MetricsExtractedCsvRow<'a>> {
+) -> impl Iterator<Item = ExtractedMetric<'a>> {
     use ChromiumDatasetParsedFileData::{Json, StandardCsv, TransposedCsv};
 
     let extract = |ChromiumDatasetParsedFileRecord {
@@ -185,9 +212,9 @@ fn extract_metrics_from_parsed_files<'a>(
     parsed_files.iter().filter_map(extract).flatten()
 }
 
-fn build_key_metrics<'a>(
-    mut library_type_specimen_metrics_map: IndexMap<(LibraryType, &'a str), KeySpecimenMetrics>,
-    extracted_metrics: impl Iterator<Item = MetricsExtractedCsvRow<'a>>,
+fn build_key_specimen_metrics<'a>(
+    mut specimen_metrics_map: IndexMap<(LibraryType, &'a str), KeySpecimenMetrics>,
+    extracted_metrics: impl Iterator<Item = ExtractedMetric<'a>>,
 ) -> IndexMap<LibraryType, Vec<KeySpecimenMetrics>> {
     // We already know this has the order we want because GeneExpression is the
     // first LibraryType
@@ -197,23 +224,27 @@ fn build_key_metrics<'a>(
         .map(|lt| (lt, Vec::with_capacity(8)))
         .collect();
 
-    for MetricsExtractedCsvRow {
+    for ExtractedMetric {
         library_type,
-        specimen_barcode,
+        target: type_,
         renamed_metric,
         metric_value,
     } in extracted_metrics
     {
-        if let Some(specimen_metrics) =
-            library_type_specimen_metrics_map.get_mut(&(library_type, specimen_barcode))
-        {
-            specimen_metrics
-                .renamed_metrics
-                .insert(renamed_metric, metric_value.clone());
-        }
+        let MetricTarget::Specimen { barcode } = type_ else {
+            continue;
+        };
+
+        let Some(specimen_metrics) = specimen_metrics_map.get_mut(&(library_type, barcode)) else {
+            continue;
+        };
+
+        specimen_metrics
+            .renamed_metrics
+            .insert(renamed_metric, metric_value.clone());
     }
 
-    for ((library_type, _), specimen_metrics) in library_type_specimen_metrics_map {
+    for ((library_type, _), specimen_metrics) in specimen_metrics_map {
         if specimen_metrics.renamed_metrics.is_empty() {
             continue;
         }
@@ -361,8 +392,8 @@ mod tests {
     use uuid::Uuid;
 
     use super::{
-        PSEUDO_BARCODE, build_key_metrics, create_file_tree, extract_metrics_from_parsed_files,
-        renamed_metrics::*,
+        PSEUDO_BARCODE, build_key_specimen_metrics, create_file_tree,
+        extract_metrics_from_parsed_files, renamed_specimen_metrics::*,
     };
     use crate::{
         handlers::chromium_datasets::{
@@ -424,7 +455,7 @@ mod tests {
         let extracted_metrics =
             extract_metrics_from_parsed_files(&parsed_files, pipeline, pipeline_command);
 
-        build_key_metrics(specimen_metrics_map, extracted_metrics)
+        build_key_specimen_metrics(specimen_metrics_map, extracted_metrics)
             .into_iter()
             .filter(|(_, specimens)| !specimens.is_empty())
             .map(|(lt, specimens)| {

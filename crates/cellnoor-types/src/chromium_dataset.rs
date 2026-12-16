@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use csvranger::TenxCsvValue;
 use indexmap::IndexMap;
 use jiff::Timestamp;
-use macro_attributes::{base_model, select};
+use macro_attributes::{base_model, select, unit_enum};
 #[cfg(all(feature = "postgres-types", feature = "schemars"))]
 use postgres_types::Json;
 pub use query::{
@@ -98,6 +98,20 @@ pub struct ChromiumDatasetDetailedLinks {
     pub raw_files: Vec<String>,
 }
 
+#[unit_enum]
+pub enum MetricGroupType {
+    #[cfg_attr(feature = "serde", serde(rename = "Physical library ID"))]
+    PhysicalLibraryId,
+    #[cfg_attr(feature = "serde", serde(rename = "CMO Name"))]
+    CmoName,
+    #[cfg_attr(feature = "serde", serde(rename = "OCM Barcode ID"))]
+    OcmBarcodeId,
+    #[cfg_attr(feature = "serde", serde(rename = "Probe barcode ID"))]
+    ProbeBarcodeId,
+    #[cfg_attr(feature = "serde", serde(rename = "Fastq ID"))]
+    FastqId,
+}
+
 #[base_model]
 pub struct TransposedCsvRow {
     #[cfg_attr(
@@ -108,7 +122,7 @@ pub struct TransposedCsvRow {
     #[cfg_attr(feature = "serde", serde(rename = "Library Type"))]
     pub library_type: LibraryType,
     #[cfg_attr(feature = "serde", serde(rename = "Grouped By"))]
-    pub grouped_by: String,
+    pub grouped_by: Option<MetricGroupType>,
     #[cfg_attr(feature = "serde", serde(rename = "Group Name"))]
     pub group_name: String,
     #[cfg_attr(feature = "serde", serde(rename = "Metric Name"))]
@@ -162,6 +176,18 @@ pub struct KeySpecimenMetrics {
     pub renamed_metrics: IndexMap<&'static str, TenxCsvValue>,
 }
 
+// We can't use base_model for these because you can't deserialize a &'static
+// str
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+pub struct KeyLibraryMetrics {
+    pub library_id: Uuid,
+    pub library_readable_id: NonemptyString,
+    // IndexMap so that order is maintained when serializing
+    pub renamed_metrics: IndexMap<&'static str, TenxCsvValue>,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
@@ -177,6 +203,7 @@ pub struct ChromiumDatasetDetailed {
     pub libraries: Vec<SavedLibraryRecord>,
     pub specimens: Vec<TaggedSpecimen>,
     // IndexMap so that order is maintained when serializing
-    pub key_metrics: IndexMap<LibraryType, Vec<KeySpecimenMetrics>>,
+    pub key_specimen_metrics: IndexMap<LibraryType, Vec<KeySpecimenMetrics>>,
+    pub key_library_metrics: IndexMap<LibraryType, Vec<KeyLibraryMetrics>>,
     pub files: Vec<FileTreeNode<ChromiumDatasetParsedFileData>>,
 }
