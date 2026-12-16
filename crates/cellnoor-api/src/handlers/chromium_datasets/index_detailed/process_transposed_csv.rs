@@ -1,7 +1,4 @@
-use cellnoor_types::{
-    cdna::creation::LibraryType,
-    chromium_dataset::{MetricGroupType, TransposedCsvRow},
-};
+use cellnoor_types::chromium_dataset::{MetricGroupType, TransposedCsvRow};
 
 use super::renamed_specimen_metrics::*;
 use crate::handlers::chromium_datasets::index_detailed::{ExtractedMetric, MetricTarget};
@@ -24,16 +21,14 @@ fn extract_info_from_row(
 ) -> Option<ExtractedMetric<'_>> {
     let grouped_by = grouped_by.as_ref()?;
 
-    let (target) = match grouped_by {
+    let target = match grouped_by {
         MetricGroupType::CmoName
         | MetricGroupType::OcmBarcodeId
-        | MetricGroupType::ProbeBarcodeId => {
-            (MetricTarget::Specimen {
-                barcode: group_name,
-            })
-        }
-        MetricGroupType::PhysicalLibraryId => (MetricTarget::Library),
-        _ => {
+        | MetricGroupType::ProbeBarcodeId => MetricTarget::Specimen {
+            barcode: group_name,
+        },
+        MetricGroupType::PhysicalLibraryId => MetricTarget::Library,
+        MetricGroupType::FastqId => {
             return None;
         }
     };

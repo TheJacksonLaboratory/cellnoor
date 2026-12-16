@@ -82,12 +82,16 @@ fn map_detailed_row(row: &Row) -> ChromiumDatasetDetailed {
     let parsed_files: Vec<_> = row.get("parsed_files");
 
     let specimen_metrics_map = create_specimen_metrics_map(&specimens);
+    let library_metrics_map = create_library_metrics_map(&libraries);
+
     let extracted_metrics = extract_metrics_from_parsed_files(
         &parsed_files,
         record.pipeline_name.as_ref(),
         record.pipeline_command.as_ref(),
     );
-    let key_specimen_metrics = build_key_specimen_metrics(specimen_metrics_map, extracted_metrics);
+
+    let (key_specimen_metrics, key_library_metrics) =
+        build_key_metrics(specimen_metrics_map, library_metrics_map, extracted_metrics);
 
     ChromiumDatasetDetailed {
         links: chromium_dataset_detailed_links(record.id, &raw_files),
@@ -103,6 +107,7 @@ fn map_detailed_row(row: &Row) -> ChromiumDatasetDetailed {
             .collect(),
         chromium_run: chromium_run_from_record(chromium_run),
         key_specimen_metrics,
+        key_library_metrics,
         files: create_file_tree(&raw_files, parsed_files),
     }
 }
@@ -151,7 +156,7 @@ fn create_specimen_metrics_map<'a>(
     metrics_map
 }
 
-fn create_library_metrics_map<'a>(
+fn create_library_metrics_map(
     libraries: &[SavedLibraryRecord],
 ) -> IndexMap<LibraryType, KeyLibraryMetrics> {
     let mut map: IndexMap<_, _> = libraries
@@ -212,36 +217,58 @@ fn extract_metrics_from_parsed_files<'a>(
     parsed_files.iter().filter_map(extract).flatten()
 }
 
-fn build_key_specimen_metrics<'a>(
+fn build_key_metrics<'a>(
     mut specimen_metrics_map: IndexMap<(LibraryType, &'a str), KeySpecimenMetrics>,
+    mut library_metrics_map: IndexMap<LibraryType, KeyLibraryMetrics>,
     extracted_metrics: impl Iterator<Item = ExtractedMetric<'a>>,
-) -> IndexMap<LibraryType, Vec<KeySpecimenMetrics>> {
+) -> (
+    IndexMap<LibraryType, Vec<KeySpecimenMetrics>>,
+    IndexMap<LibraryType, Vec<KeyLibraryMetrics>>,
+) {
     // We already know this has the order we want because GeneExpression is the
     // first LibraryType
-    let mut key_metrics: IndexMap<LibraryType, Vec<KeySpecimenMetrics>> = LibraryType::VARIANTS
-        .iter()
-        .copied()
-        .map(|lt| (lt, Vec::with_capacity(8)))
-        .collect();
+    let mut key_specimen_metrics: IndexMap<LibraryType, Vec<KeySpecimenMetrics>> =
+        LibraryType::VARIANTS
+            .iter()
+            .copied()
+            .map(|lt| (lt, Vec::with_capacity(32)))
+            .collect();
+
+    let mut key_library_metrics: IndexMap<LibraryType, Vec<KeyLibraryMetrics>> =
+        LibraryType::VARIANTS
+            .iter()
+            .copied()
+            .map(|lt| (lt, Vec::with_capacity(32)))
+            .collect();
 
     for ExtractedMetric {
         library_type,
-        target: type_,
+        target,
         renamed_metric,
         metric_value,
     } in extracted_metrics
     {
-        let MetricTarget::Specimen { barcode } = type_ else {
-            continue;
-        };
+        match target {
+            MetricTarget::Specimen { barcode } => {
+                let Some(specimen_metrics) = specimen_metrics_map.get_mut(&(library_type, barcode))
+                else {
+                    continue;
+                };
 
-        let Some(specimen_metrics) = specimen_metrics_map.get_mut(&(library_type, barcode)) else {
-            continue;
-        };
+                specimen_metrics
+                    .renamed_metrics
+                    .insert(renamed_metric, metric_value.clone());
+            }
+            MetricTarget::Library => {
+                let Some(library_metrics) = library_metrics_map.get_mut(&library_type) else {
+                    continue;
+                };
 
-        specimen_metrics
-            .renamed_metrics
-            .insert(renamed_metric, metric_value.clone());
+                library_metrics
+                    .renamed_metrics
+                    .insert(renamed_metric, metric_value.clone());
+            }
+        }
     }
 
     for ((library_type, _), specimen_metrics) in specimen_metrics_map {
@@ -249,14 +276,26 @@ fn build_key_specimen_metrics<'a>(
             continue;
         }
 
-        let lib_type_key_metrics = key_metrics
+        let lib_type_key_metrics = key_specimen_metrics
             .entry(library_type)
             .or_insert_with(|| Vec::with_capacity(16));
 
         lib_type_key_metrics.push(specimen_metrics);
     }
 
-    key_metrics
+    for (library_type, library_metrics) in library_metrics_map {
+        if library_metrics.renamed_metrics.is_empty() {
+            continue;
+        }
+
+        let lib_type_key_metrics = key_library_metrics
+            .entry(library_type)
+            .or_insert_with(|| Vec::with_capacity(16));
+
+        lib_type_key_metrics.push(library_metrics);
+    }
+
+    (key_specimen_metrics, key_library_metrics)
 }
 
 #[derive(Debug, Clone, postgres_types::FromSql)]
@@ -379,7 +418,8 @@ mod tests {
     use cellnoor_types::{
         cdna::creation::LibraryType::{self, ChromatinAccessibility, GeneExpression},
         chromium_dataset::{
-            ChromiumDatasetParsedFileData, ChromiumDatasetParsedFileRecord, KeySpecimenMetrics,
+            ChromiumDatasetParsedFileData, ChromiumDatasetParsedFileRecord, KeyLibraryMetrics,
+            KeySpecimenMetrics,
         },
         file_tree::{FileTreeNode, FileTreeNodeKind},
         id::Id,
@@ -392,12 +432,13 @@ mod tests {
     use uuid::Uuid;
 
     use super::{
-        PSEUDO_BARCODE, build_key_specimen_metrics, create_file_tree,
-        extract_metrics_from_parsed_files, renamed_specimen_metrics::*,
+        PSEUDO_BARCODE, create_file_tree, extract_metrics_from_parsed_files,
+        renamed_specimen_metrics::*,
     };
     use crate::{
         handlers::chromium_datasets::{
-            index_detailed::RawFileRecord, upload_files::write_to_db::parse_csv,
+            index_detailed::{RawFileRecord, build_key_metrics},
+            upload_files::write_to_db::parse_csv,
         },
         state::dev_util::ToNonemptyString,
     };
@@ -452,10 +493,24 @@ mod tests {
             })
             .collect();
 
+        let library_metrics_map = LibraryType::VARIANTS
+            .iter()
+            .map(|lt| {
+                let library_metrics = KeyLibraryMetrics {
+                    library_id: Uuid::nil(),
+                    library_readable_id: "library".to_nonempty_string(),
+
+                    renamed_metrics: IndexMap::new(),
+                };
+                (*lt, library_metrics)
+            })
+            .collect();
+
         let extracted_metrics =
             extract_metrics_from_parsed_files(&parsed_files, pipeline, pipeline_command);
 
-        build_key_specimen_metrics(specimen_metrics_map, extracted_metrics)
+        build_key_metrics(specimen_metrics_map, library_metrics_map, extracted_metrics)
+            .0
             .into_iter()
             .filter(|(_, specimens)| !specimens.is_empty())
             .map(|(lt, specimens)| {
