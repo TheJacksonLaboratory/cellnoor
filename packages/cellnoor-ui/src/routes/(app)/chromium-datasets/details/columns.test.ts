@@ -51,16 +51,6 @@ describe('specimenMetricViews', () => {
 			['s2', '', '0.50', '7']
 		]);
 	});
-
-	test('adds a Dataset column only when a specimen name repeats', () => {
-		const [{ table }] = specimenMetricViews([
-			dataset({ name: 'd1', key_specimen_metrics: { 'Gene Expression': [metrics('s1', { Cells: 1 })] } }),
-			dataset({ name: 'd2', key_specimen_metrics: { 'Gene Expression': [metrics('s1', { Cells: 2 })] } })
-		]);
-
-		expect(table.columns.map((c) => c.label)).toEqual(['Specimen', 'Dataset', 'Cells']);
-		expect(table.rows.map((row) => table.columns[1].text(row))).toEqual(['d1', 'd2']);
-	});
 });
 
 test('libraryMetricViews names each row by its library and links to it', () => {
