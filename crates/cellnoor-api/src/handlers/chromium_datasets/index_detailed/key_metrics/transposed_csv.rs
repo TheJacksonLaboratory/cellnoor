@@ -18,7 +18,7 @@ fn extract_metric_from_row(
         ..
     }: &TransposedCsvRow,
 ) -> Option<ExtractedMetric<'_>> {
-    let target = metric_target(grouped_by.as_ref()?, group_name)?;
+    let target = metric_target(grouped_by.clone()?, group_name)?;
 
     TRANSPOSED_CSV_METRICS_RENAMING
         .get(old_name)
@@ -30,10 +30,7 @@ fn extract_metric_from_row(
         })
 }
 
-fn metric_target<'a>(
-    grouped_by: &MetricGroupType,
-    group_name: &'a str,
-) -> Option<MetricTarget<'a>> {
+fn metric_target<'a>(grouped_by: MetricGroupType, group_name: &'a str) -> Option<MetricTarget<'a>> {
     match grouped_by {
         MetricGroupType::CmoName
         | MetricGroupType::OcmBarcodeId
