@@ -98,7 +98,7 @@ type Library = Pick<
 	| 'target_reads_per_cell'
 >;
 
-const libraryHref = (id: string) => resolve(`/(app)/libraries/details?ids=${id}`);
+export const libraryHref = (id: string) => resolve(`/(app)/libraries/details?ids=${id}`);
 
 export const libraryName: Column<Library> = {
 	label: 'Library',

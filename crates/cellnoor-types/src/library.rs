@@ -45,6 +45,7 @@ mod record {
             serde(skip_deserializing),
             serde(default = "gene_expression")
         )]
+        #[cfg_attr(feature = "postgres-types", postgres(name = "type"))]
         pub type_: LibraryType,
         #[cfg_attr(feature = "serde", serde(skip))]
         pub cdna_prepared_at: Timestamp,

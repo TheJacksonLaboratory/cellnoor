@@ -1,17 +1,19 @@
-alter table library add type library_type not null;
+alter table cdna add unique (id, library_type, prepared_at);
 
-alter table library drop constraint library_cdna_id_cdna_prepared_at_fkey;
+alter table library add type library_type;
 
-alter table library add foreign key (cdna_id, type, cdna_prepared_at) references cdna (
-    id, library_type, prepared_at
-) on update cascade;
+update library set type = cdna.library_type from cdna
+where library.cdna_id = cdna.id;
 
-drop function populate_library_cdna_timestamps;
+alter table library alter column type set not null,
+drop constraint library_cdna_id_cdna_prepared_at_fkey,
+add foreign key (cdna_id, type, cdna_prepared_at) references cdna (id, library_type, prepared_at) on update cascade;
+
+drop function populate_library_cdna_timestamps cascade;
 
 create function populate_library_cdna_info() returns trigger language plpgsql as $$
     begin
         select library_type, prepared_at into new.type, new.cdna_prepared_at from cdna where id = new.cdna_id;
-
         return new;
     end;
 $$;

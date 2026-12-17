@@ -6,7 +6,7 @@ import type {
 
 mock.module('$app/paths', () => ({ resolve: (route: string) => route }));
 
-const { datasetAttributes, metricViews, uniqueLibraries } = await import('./columns.ts');
+const { datasetAttributes, libraryMetricViews, specimenMetricViews, uniqueLibraries } = await import('./columns.ts');
 
 type Dataset = ChromiumDatasetDetailed;
 
@@ -14,13 +14,13 @@ const metrics = (specimen_name: string, renamed_metrics: KeySpecimenMetrics['ren
 	({ specimen_id: specimen_name, specimen_name, renamed_metrics }) as KeySpecimenMetrics;
 
 const dataset = (fields: Partial<Dataset>) =>
-	({ specimens: [], libraries: [], key_metrics: {}, ...fields }) as Dataset;
+	({ specimens: [], libraries: [], key_specimen_metrics: {}, key_library_metrics: {}, ...fields }) as Dataset;
 
-describe('metricViews', () => {
+describe('specimenMetricViews', () => {
 	test('makes one view per library type, in the API order of library types', () => {
-		const views = metricViews([
+		const views = specimenMetricViews([
 			dataset({
-				key_metrics: {
+				key_specimen_metrics: {
 					'Antibody Capture': [metrics('s1', { Reads: 1 })],
 					'Gene Expression': [metrics('s1', { Cells: 1 })]
 				}
@@ -34,14 +34,14 @@ describe('metricViews', () => {
 	});
 
 	test('unions metric names in first-seen order and picks decimals per column', () => {
-		const [{ table }] = metricViews([
+		const [{ table }] = specimenMetricViews([
 			dataset({
 				name: 'd1',
-				key_metrics: { 'Gene Expression': [metrics('s1', { Cells: 1000, Ratio: 1 })] }
+				key_specimen_metrics: { 'Gene Expression': [metrics('s1', { Cells: 1000, Ratio: 1 })] }
 			}),
 			dataset({
 				name: 'd2',
-				key_metrics: { 'Gene Expression': [metrics('s2', { Ratio: 0.5, Reads: 7 })] }
+				key_specimen_metrics: { 'Gene Expression': [metrics('s2', { Ratio: 0.5, Reads: 7 })] }
 			})
 		]);
 
@@ -53,14 +53,30 @@ describe('metricViews', () => {
 	});
 
 	test('adds a Dataset column only when a specimen name repeats', () => {
-		const [{ table }] = metricViews([
-			dataset({ name: 'd1', key_metrics: { 'Gene Expression': [metrics('s1', { Cells: 1 })] } }),
-			dataset({ name: 'd2', key_metrics: { 'Gene Expression': [metrics('s1', { Cells: 2 })] } })
+		const [{ table }] = specimenMetricViews([
+			dataset({ name: 'd1', key_specimen_metrics: { 'Gene Expression': [metrics('s1', { Cells: 1 })] } }),
+			dataset({ name: 'd2', key_specimen_metrics: { 'Gene Expression': [metrics('s1', { Cells: 2 })] } })
 		]);
 
 		expect(table.columns.map((c) => c.label)).toEqual(['Specimen', 'Dataset', 'Cells']);
 		expect(table.rows.map((row) => table.columns[1].text(row))).toEqual(['d1', 'd2']);
 	});
+});
+
+test('libraryMetricViews names each row by its library and links to it', () => {
+	const [{ table }] = libraryMetricViews([
+		dataset({
+			key_library_metrics: {
+				'Gene Expression': [
+					{ library_id: 'l1', library_readable_id: 'L1', renamed_metrics: { Reads: 7 } }
+				]
+			}
+		})
+	]);
+
+	expect(table.columns.map((c) => c.label)).toEqual(['Library', 'Reads']);
+	expect(table.columns[0].text(table.rows[0])).toBe('L1');
+	expect(table.columns[0].href?.(table.rows[0]) as string).toBe('/(app)/libraries/details?ids=l1');
 });
 
 test('uniqueLibraries keeps one entry per library id', () => {
