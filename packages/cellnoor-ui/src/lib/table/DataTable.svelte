@@ -100,7 +100,7 @@
 	}
 
 	.scroller {
-		max-block-size: 40rem;
+		max-block-size: var(--visible-block-size);
 		container-type: scroll-state;
 		/* Keeps the sticky cells' z-indexes inside the table, so they can't cover dropdowns */
 		isolation: isolate;

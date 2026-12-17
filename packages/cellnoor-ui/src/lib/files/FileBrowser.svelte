@@ -42,8 +42,6 @@
 
 <style>
 	.file-browser {
-		--height: max(40rem, 80dvh);
-
 		display: flex;
 		flex-wrap: wrap;
 		overflow: hidden;
@@ -54,7 +52,7 @@
 	.tree {
 		flex: 0 1 20rem;
 		min-inline-size: 15rem;
-		max-block-size: var(--height);
+		max-block-size: var(--visible-block-size);
 		overflow: auto;
 		border-inline-end: 1px solid var(--color-border);
 	}
@@ -62,6 +60,6 @@
 	.viewer {
 		flex: 1 1 30rem;
 		min-inline-size: 0;
-		block-size: var(--height);
+		block-size: var(--visible-block-size);
 	}
 </style>

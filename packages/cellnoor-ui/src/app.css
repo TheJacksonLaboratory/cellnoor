@@ -49,6 +49,7 @@
 		--font-display: 'Comfortaa Variable', system-ui, sans-serif;
 
 		--nav-block-size: 3.5rem;
+		--visible-block-size: calc(80dvh - var(--nav-block-size) - 2 * var(--space-md));
 
 		accent-color: var(--color-accent);
 		scroll-padding-block-start: var(--nav-block-size);

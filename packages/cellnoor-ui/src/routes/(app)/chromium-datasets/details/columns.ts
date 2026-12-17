@@ -96,8 +96,6 @@ export function uniqueLibraries(datasets: Dataset[]) {
 
 type Metrics = { renamed_metrics: Record<string, TenxCsvValue> };
 
-type MetricRow<M extends Metrics> = M & { dataset: string };
-
 export const specimenMetricViews = (datasets: Dataset[]) =>
 	metricViews(datasets, (d) => d.key_specimen_metrics, {
 		label: 'Specimen',
@@ -118,21 +116,17 @@ function metricViews<M extends Metrics>(
 	nameColumn: Column<M>
 ): View[] {
 	return libraryTypeValues.flatMap((libraryType) => {
-		const rows: MetricRow<M>[] = datasets.flatMap((d) =>
-			(getMetrics(d)[libraryType] ?? []).map((m) => ({ ...m, dataset: d.name }))
-		);
+		const rows = datasets.flatMap((d) => getMetrics(d)[libraryType] ?? []);
 
 		if (!rows.length) {
 			return [];
 		}
 
 		const metricNames = new Set(rows.flatMap((r) => Object.keys(r.renamed_metrics)));
-		const namesRepeat = new Set(rows.map((r) => nameColumn.text(r))).size < rows.length;
 
-		const columns: Column<MetricRow<M>>[] = [
+		const columns: Column<M>[] = [
 			nameColumn,
-			...(namesRepeat ? [{ label: 'Dataset', text: (r: MetricRow<M>) => r.dataset }] : []),
-			...[...metricNames].map((name): Column<MetricRow<M>> => {
+			...[...metricNames].map((name): Column<M> => {
 				const decimals = needsDecimals(rows.map((r) => r.renamed_metrics[name]));
 
 				return {
