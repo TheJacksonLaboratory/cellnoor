@@ -20,7 +20,11 @@ pub struct NewCdna {
 #[base_model]
 #[derive(Copy, strum::EnumDiscriminants)]
 #[cfg_attr(feature = "serde", serde(tag = "library_type"))]
-#[strum_discriminants(name(LibraryType), discriminant_unit_enum, derive(strum::AsRefStr))]
+#[strum_discriminants(
+    name(LibraryType),
+    discriminant_unit_enum,
+    derive(strum::AsRefStr, PartialOrd, Ord)
+)]
 #[cfg_attr(
     feature = "postgres-types",
     strum_discriminants(postgres(name = "library_type"))

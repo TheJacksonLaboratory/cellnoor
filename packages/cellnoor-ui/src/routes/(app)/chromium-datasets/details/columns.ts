@@ -2,7 +2,10 @@ import { resolve } from '$app/paths';
 import {
 	libraryTypeValues,
 	type ChromiumDatasetDetailed,
-	type KeySpecimenMetrics
+	type KeyLibraryMetrics,
+	type KeySpecimenMetrics,
+	type LibraryType,
+	type TenxCsvValue
 } from 'cellnoor-client/cellnoor-types.ts';
 import {
 	formatDate,
@@ -12,7 +15,7 @@ import {
 	needsDecimals
 } from '#lib/format.ts';
 import { table, type Column } from '#lib/table/columns.ts';
-import { specimenHref, uniqueBy, type View } from '#lib/details/columns.ts';
+import { libraryHref, specimenHref, uniqueBy, type View } from '#lib/details/columns.ts';
 
 type Dataset = ChromiumDatasetDetailed;
 
@@ -91,12 +94,32 @@ export function uniqueLibraries(datasets: Dataset[]) {
 	);
 }
 
-type MetricRow = KeySpecimenMetrics & { dataset: string };
+type Metrics = { renamed_metrics: Record<string, TenxCsvValue> };
 
-export function metricViews(datasets: Dataset[]): View[] {
+type MetricRow<M extends Metrics> = M & { dataset: string };
+
+export const specimenMetricViews = (datasets: Dataset[]) =>
+	metricViews(datasets, (d) => d.key_specimen_metrics, {
+		label: 'Specimen',
+		text: (m: KeySpecimenMetrics) => m.specimen_name,
+		href: (m) => specimenHref(m.specimen_id)
+	});
+
+export const libraryMetricViews = (datasets: Dataset[]) =>
+	metricViews(datasets, (d) => d.key_library_metrics, {
+		label: 'Library',
+		text: (m: KeyLibraryMetrics) => m.library_readable_id,
+		href: (m) => libraryHref(m.library_id)
+	});
+
+function metricViews<M extends Metrics>(
+	datasets: Dataset[],
+	getMetrics: (d: Dataset) => { [L in LibraryType]?: M[] },
+	nameColumn: Column<M>
+): View[] {
 	return libraryTypeValues.flatMap((libraryType) => {
-		const rows: MetricRow[] = datasets.flatMap((d) =>
-			(d.key_metrics[libraryType] ?? []).map((m) => ({ ...m, dataset: d.name }))
+		const rows: MetricRow<M>[] = datasets.flatMap((d) =>
+			(getMetrics(d)[libraryType] ?? []).map((m) => ({ ...m, dataset: d.name }))
 		);
 
 		if (!rows.length) {
@@ -104,16 +127,12 @@ export function metricViews(datasets: Dataset[]): View[] {
 		}
 
 		const metricNames = new Set(rows.flatMap((r) => Object.keys(r.renamed_metrics)));
-		const namesRepeat = new Set(rows.map((r) => r.specimen_name)).size < rows.length;
+		const namesRepeat = new Set(rows.map((r) => nameColumn.text(r))).size < rows.length;
 
-		const columns: Column<MetricRow>[] = [
-			{
-				label: 'Specimen',
-				text: (r) => r.specimen_name,
-				href: (r) => specimenHref(r.specimen_id)
-			},
-			...(namesRepeat ? [{ label: 'Dataset', text: (r: MetricRow) => r.dataset }] : []),
-			...[...metricNames].map((name): Column<MetricRow> => {
+		const columns: Column<MetricRow<M>>[] = [
+			nameColumn,
+			...(namesRepeat ? [{ label: 'Dataset', text: (r: MetricRow<M>) => r.dataset }] : []),
+			...[...metricNames].map((name): Column<MetricRow<M>> => {
 				const decimals = needsDecimals(rows.map((r) => r.renamed_metrics[name]));
 
 				return {

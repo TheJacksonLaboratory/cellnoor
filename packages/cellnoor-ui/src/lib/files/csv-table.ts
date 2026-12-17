@@ -5,7 +5,7 @@ import type {
 import { formatValue, needsDecimals } from '../format.ts';
 import type { Column } from '../table/columns.ts';
 
-export type CsvRow = Record<string, TenxCsvValue>;
+export type CsvRow = Record<string, TenxCsvValue | null | undefined>;
 
 export function csvTable(contents: ChromiumDatasetParsedFileData) {
 	switch (contents.format) {

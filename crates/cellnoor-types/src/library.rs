@@ -25,7 +25,12 @@ mod record {
     use macro_attributes::select;
     use uuid::Uuid;
 
-    use crate::{nonempty::NonemptyString, positive::PositiveI32};
+    use crate::{cdna::creation::LibraryType, nonempty::NonemptyString, positive::PositiveI32};
+
+    #[cfg(feature = "serde")]
+    fn gene_expression() -> LibraryType {
+        LibraryType::GeneExpression
+    }
 
     #[select]
     #[cfg_attr(feature = "postgres-types", postgres(name = "library"))]
@@ -34,6 +39,14 @@ mod record {
         pub id: T,
         pub readable_id: NonemptyString,
         pub cdna_id: Uuid,
+        #[cfg_attr(
+            feature = "serde",
+            serde(rename = "type"),
+            serde(skip_deserializing),
+            serde(default = "gene_expression")
+        )]
+        #[cfg_attr(feature = "postgres-types", postgres(name = "type"))]
+        pub type_: LibraryType,
         #[cfg_attr(feature = "serde", serde(skip))]
         pub cdna_prepared_at: Timestamp,
         pub single_index_set_name: Option<String>,

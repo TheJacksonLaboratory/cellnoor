@@ -18,8 +18,9 @@
 	import {
 		datasetAttributes,
 		datasetName,
-		metricViews,
+		libraryMetricViews,
 		specimenCount,
+		specimenMetricViews,
 		uniqueLibraries
 	} from './columns.ts';
 
@@ -63,7 +64,7 @@
 				rows={specimens}
 				name={specimenName}
 				attributes={specimenAttributes(projects, people)}
-				views={metricViews(datasets)}
+				views={specimenMetricViews(datasets)}
 			/>
 		{:else if tab === 'libraries'}
 			<DetailsTab
@@ -73,6 +74,7 @@
 				rows={libraries}
 				name={libraryName}
 				attributes={libraryAttributes}
+				views={libraryMetricViews(datasets)}
 			/>
 		{:else}
 			<FileBrowser

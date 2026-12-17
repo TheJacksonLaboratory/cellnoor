@@ -100,6 +100,8 @@ impl Insert for NewLibraryRecord {
             readable_id,
             cdna_id,
             // Populated by a database trigger
+            type_: _,
+            // Populated by a database trigger
             cdna_prepared_at: _,
             single_index_set_name,
             dual_index_set_name,
@@ -170,6 +172,7 @@ where
             id: NoId,
             readable_id: crate::db::dummy_data::random_name_for("library"),
             cdna_id: *cdna.record.id,
+            type_: cdna.record.library_type,
             cdna_prepared_at: cdna.record.prepared_at,
             single_index_set_name: None,
             dual_index_set_name: Some(index_set_name.to_owned()),

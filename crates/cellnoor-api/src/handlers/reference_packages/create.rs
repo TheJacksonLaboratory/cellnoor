@@ -1,5 +1,7 @@
 use axum::{Json, extract::State};
-use cellnoor_types::{nonempty::NonemptyString, reference_package::ReferencePackage};
+#[cfg(any(test, feature = "dev"))]
+use cellnoor_types::nonempty::NonemptyString;
+use cellnoor_types::reference_package::ReferencePackage;
 
 use crate::{
     auth::AuthUser,
