@@ -27,7 +27,7 @@ mod transposed_csv;
 
 static PSEUDO_BARCODE: &str = "specimen";
 
-#[derive(PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum MetricTarget<'a> {
     Library,
     Specimen { barcode: &'a str },
@@ -250,116 +250,164 @@ mod tests {
         pipeline: &str,
         pipeline_command: &str,
         file: &[u8],
-        barcodes: &[&'static str],
-    ) -> IndexMap<LibraryType, Vec<(String, Vec<&'static str>)>> {
+        targets: &[MetricTarget<'static>],
+    ) -> IndexMap<LibraryType, Vec<(MetricTarget<'static>, Vec<&'static str>)>> {
         let parsed_files = [parsed_file("metrics.csv", file)];
 
         let extracted_metrics =
             extract_metrics_from_parsed_files(&parsed_files, pipeline, pipeline_command);
         let mut metrics_by_target = group_metrics_by_target(extracted_metrics);
 
-        let take_metric_names = |(library_type, barcode): (LibraryType, &'static str)| {
-            let renamed_metrics =
-                metrics_by_target.remove(&(library_type, MetricTarget::Specimen { barcode }))?;
+        let take_metric_names = |(library_type, target): (LibraryType, MetricTarget<'static>)| {
+            let renamed_metrics = metrics_by_target.remove(&(library_type, target))?;
 
             Some((
                 library_type,
-                (barcode.to_owned(), renamed_metrics.into_keys().collect()),
+                (target, renamed_metrics.into_keys().collect()),
             ))
         };
 
-        let barcode_for_each_library_type = LibraryType::VARIANTS
+        let target_for_each_library_type = LibraryType::VARIANTS
             .iter()
-            .flat_map(|&library_type| barcodes.iter().map(move |&barcode| (library_type, barcode)));
+            .flat_map(|&library_type| targets.iter().map(move |&target| (library_type, target)));
 
-        group_by_library_type(barcode_for_each_library_type.filter_map(take_metric_names))
+        group_by_library_type(target_for_each_library_type.filter_map(take_metric_names))
     }
 
     #[test]
     fn cellranger_atac_count_key_metrics() {
+        let specimen = MetricTarget::Specimen {
+            barcode: PSEUDO_BARCODE,
+        };
+
         let expected = IndexMap::from([(
             ChromatinAccessibility,
-            vec![(
-                PSEUDO_BARCODE.to_owned(),
-                vec![
-                    ESTIMATED_NUMBER_OF_CELLS,
-                    GENOME_MAPPING_RATE,
-                    FRACTION_OF_GENOME_IN_PEAKS,
-                    FRACTION_OF_HIGH_QUALITY_FRAGMENTS_IN_CELLS,
-                    MEAN_READS_PER_CELL,
-                    MEDIAN_HIGH_QUALITY_FRAGMENTS_PER_CELL,
-                    FRACTION_OF_TRANSPOSITION_EVENTS_IN_PEAKS_IN_CELLS,
-                    PERCENT_DUPLICATES,
-                    SEQUENCED_READ_PAIRS,
-                    TSS_ENRICHMENT_SCORE,
-                ],
-            )],
+            vec![
+                (
+                    specimen,
+                    vec![
+                        ESTIMATED_NUMBER_OF_CELLS,
+                        MEDIAN_HIGH_QUALITY_FRAGMENTS_PER_CELL,
+                    ],
+                ),
+                (
+                    MetricTarget::Library,
+                    vec![
+                        GENOME_MAPPING_RATE,
+                        BULK_LIBRARY_COMPLEXITY,
+                        FRACTION_OF_GENOME_IN_PEAKS,
+                        FRACTION_OF_HIGH_QUALITY_FRAGMENTS_IN_CELLS,
+                        FRACTION_OF_FRAGMENTS_OVERLAPPING_TSS,
+                        FRACTION_OF_FRAGMENTS_OVERLAPPING_PEAKS,
+                        MEAN_READS_PER_CELL,
+                        FRACTION_OF_TRANSPOSITION_EVENTS_IN_PEAKS_IN_CELLS,
+                        PERCENT_DUPLICATES,
+                        SEQUENCED_READ_PAIRS,
+                        TSS_ENRICHMENT_SCORE,
+                        FRACTION_OF_BARCODES_WHICH_ARE_VALID,
+                    ],
+                ),
+            ],
         )]);
 
         assert_eq!(
-            key_metric_names("cellranger-atac", "count", ATAC_SUMMARY, &[PSEUDO_BARCODE]),
+            key_metric_names(
+                "cellranger-atac",
+                "count",
+                ATAC_SUMMARY,
+                &[specimen, MetricTarget::Library]
+            ),
             expected
         );
     }
 
     #[test]
     fn cellranger_arc_count_key_metrics() {
+        let specimen = MetricTarget::Specimen {
+            barcode: PSEUDO_BARCODE,
+        };
+
         let expected = IndexMap::from([
             (
                 GeneExpression,
-                vec![(
-                    PSEUDO_BARCODE.to_owned(),
-                    vec![
-                        ESTIMATED_NUMBER_OF_CELLS,
-                        FRACTION_OF_TRANSCRIPTOMIC_READS_IN_CELLS,
-                        MEAN_READS_PER_CELL,
-                        MEDIAN_UMI_COUNTS_PER_CELL,
-                        MEDIAN_GENES_PER_CELL,
-                        SEQUENCING_SATURATION,
-                        EXONIC_REGION_MAPPING_RATE,
-                        GENOME_MAPPING_RATE,
-                        INTERGENIC_REGION_MAPPING_RATE,
-                        INTRONIC_REGION_MAPPING_RATE,
-                        TRANSCRIPTOME_MAPPING_RATE,
-                        SEQUENCED_READ_PAIRS,
-                    ],
-                )],
+                vec![
+                    (
+                        specimen,
+                        vec![
+                            ESTIMATED_NUMBER_OF_CELLS,
+                            MEDIAN_UMI_COUNTS_PER_CELL,
+                            MEDIAN_GENES_PER_CELL,
+                            TOTAL_GENES_DETECTED,
+                        ],
+                    ),
+                    (
+                        MetricTarget::Library,
+                        vec![
+                            FRACTION_OF_TRANSCRIPTOMIC_READS_IN_CELLS,
+                            MEAN_READS_PER_CELL,
+                            SEQUENCING_SATURATION,
+                            ANTISENSE_MAPPING_RATE,
+                            EXONIC_REGION_MAPPING_RATE,
+                            GENOME_MAPPING_RATE,
+                            INTERGENIC_REGION_MAPPING_RATE,
+                            INTRONIC_REGION_MAPPING_RATE,
+                            TRANSCRIPTOME_MAPPING_RATE,
+                            SEQUENCED_READ_PAIRS,
+                            FRACTION_OF_BARCODES_WHICH_ARE_VALID,
+                        ],
+                    ),
+                ],
             ),
             (
                 ChromatinAccessibility,
-                vec![(
-                    PSEUDO_BARCODE.to_owned(),
-                    vec![
-                        GENOME_MAPPING_RATE,
-                        FRACTION_OF_GENOME_IN_PEAKS,
-                        FRACTION_OF_HIGH_QUALITY_FRAGMENTS_IN_CELLS,
-                        FRACTION_OF_TRANSPOSITION_EVENTS_IN_PEAKS_IN_CELLS,
-                        MEAN_READS_PER_CELL,
-                        MEDIAN_HIGH_QUALITY_FRAGMENTS_PER_CELL,
-                        PERCENT_DUPLICATES,
-                        SEQUENCED_READ_PAIRS,
-                        TSS_ENRICHMENT_SCORE,
-                    ],
-                )],
+                vec![
+                    (specimen, vec![MEDIAN_HIGH_QUALITY_FRAGMENTS_PER_CELL]),
+                    (
+                        MetricTarget::Library,
+                        vec![
+                            GENOME_MAPPING_RATE,
+                            FRACTION_OF_GENOME_IN_PEAKS,
+                            FRACTION_OF_HIGH_QUALITY_FRAGMENTS_IN_CELLS,
+                            FRACTION_OF_FRAGMENTS_OVERLAPPING_TSS,
+                            FRACTION_OF_FRAGMENTS_OVERLAPPING_PEAKS,
+                            FRACTION_OF_TRANSPOSITION_EVENTS_IN_PEAKS_IN_CELLS,
+                            MEAN_READS_PER_CELL,
+                            PERCENT_DUPLICATES,
+                            SEQUENCED_READ_PAIRS,
+                            TSS_ENRICHMENT_SCORE,
+                            FRACTION_OF_BARCODES_WHICH_ARE_VALID,
+                        ],
+                    ),
+                ],
             ),
         ]);
 
         assert_eq!(
-            key_metric_names("cellranger-arc", "count", ARC_SUMMARY, &[PSEUDO_BARCODE]),
+            key_metric_names(
+                "cellranger-arc",
+                "count",
+                ARC_SUMMARY,
+                &[specimen, MetricTarget::Library]
+            ),
             expected
         );
     }
 
     #[test]
     fn cellranger_multi_singleplex_key_metrics() {
+        let specimen = MetricTarget::Specimen {
+            barcode: PSEUDO_BARCODE,
+        };
+
         let expected = IndexMap::from([(
             GeneExpression,
             vec![(
-                PSEUDO_BARCODE.to_owned(),
+                specimen,
                 vec![
                     ESTIMATED_NUMBER_OF_CELLS,
                     MEDIAN_GENES_PER_CELL,
                     MEDIAN_UMI_COUNTS_PER_CELL,
+                    TOTAL_GENES_DETECTED,
                     FRACTION_OF_TRANSCRIPTOMIC_READS_IN_CELLS,
                 ],
             )],
@@ -370,7 +418,7 @@ mod tests {
                 "cellranger",
                 "multi",
                 SINGLEPLEX_QC_SAMPLE_METRICS,
-                &[PSEUDO_BARCODE]
+                &[specimen, MetricTarget::Library]
             ),
             expected
         );
@@ -378,17 +426,18 @@ mod tests {
 
     #[test]
     fn cellranger_multi_flex_key_metrics() {
-        let barcodes = ["A-A03", "A-B03", "A-C03", "A-D03"];
+        let targets =
+            ["A-A03", "A-B03", "A-C03", "A-D03"].map(|barcode| MetricTarget::Specimen { barcode });
 
         let expected = IndexMap::from([(
             GeneExpression,
-            barcodes
-                .map(|bc| (bc.to_owned(), vec![ESTIMATED_NUMBER_OF_CELLS]))
+            targets
+                .map(|target| (target, vec![ESTIMATED_NUMBER_OF_CELLS]))
                 .to_vec(),
         )]);
 
         assert_eq!(
-            key_metric_names("cellranger", "multi", FLEX_METRICS_SUMMARY, &barcodes),
+            key_metric_names("cellranger", "multi", FLEX_METRICS_SUMMARY, &targets),
             expected
         );
     }
