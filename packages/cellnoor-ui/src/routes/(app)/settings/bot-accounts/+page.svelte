@@ -14,10 +14,11 @@
 	import MutationInput from '#lib/MutationInput.svelte';
 	import PermissionGrid from '#lib/PermissionGrid.svelte';
 	import Time from '#lib/Time.svelte';
-	import type {
-		BotAccountDetailed,
-		BotAccountField,
-		BotAccountSimpleFields
+	import {
+		resourceValues,
+		type BotAccountDetailed,
+		type BotAccountField,
+		type BotAccountSimpleFields
 	} from 'cellnoor-client/cellnoor-types.ts';
 	import { FormFieldName } from './field-parsers.ts';
 
@@ -127,6 +128,7 @@
 					/>
 					<PermissionGrid
 						permissions={bot_account.permissions}
+						resources={resourceValues.filter((r) => r !== 'app_feedback')}
 						grant={(body) =>
 							cellnoorClient.POST('/bot-accounts/{id}/permissions', {
 								params: { path: { id } },

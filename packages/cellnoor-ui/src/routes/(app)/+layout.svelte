@@ -38,6 +38,8 @@
 		<a class="menu-item" href={resolve('/(app)/settings/api-keys')}>API keys</a>
 	</div>
 
+	<a href={resolve('/(app)/feedback')}>Feedback</a>
+
 	<button
 		class="button"
 		onclick={() =>
