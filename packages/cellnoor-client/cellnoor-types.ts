@@ -4,6 +4,164 @@
  */
 
 export interface paths {
+    "/app-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppFeedbackDetailed"][];
+                    };
+                };
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthError"];
+                    };
+                };
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DbError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewAppFeedback"];
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": null;
+                    };
+                };
+                /** @description failed to parse request body as JSON of the correct type */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JsonRejection"];
+                    };
+                };
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthError"];
+                    };
+                };
+                /** @description expected request with 'Content-Type: application/json' */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JsonRejection"];
+                    };
+                };
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DbError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app-feedback/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": null;
+                    };
+                };
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthError"];
+                    };
+                };
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DbError"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/institutions": {
         parameters: {
             query?: never;
@@ -7991,6 +8149,16 @@ export interface components {
             /** Format: date-time */
             expires_at?: string | null;
         };
+        AppFeedbackDetailed: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            creator: components["schemas"]["SavedPersonRecord"];
+            feedback: string;
+            /** Format: uuid */
+            id: string;
+        };
         /** @description A simple comparison operator. */
         Array_of_LibraryTypeOperator: {
             eq: components["schemas"]["LibraryType"][];
@@ -8961,6 +9129,9 @@ export interface components {
             /** Format: uuid */
             owner_id?: string | null;
         };
+        NewAppFeedback: {
+            feedback: string;
+        };
         NewBotAccount: {
             description?: string | null;
             is_staff: boolean;
@@ -9535,7 +9706,7 @@ export interface components {
             type: "no_preparers_left";
         } | components["schemas"]["DbError"];
         /** @enum {string} */
-        Resource: "institution" | "person" | "account" | "project" | "specimen" | "assay_constant_data" | "reference_data" | "chromium_experimental_data" | "chromium_dataset";
+        Resource: "app_feedback" | "institution" | "person" | "account" | "project" | "specimen" | "assay_constant_data" | "reference_data" | "chromium_experimental_data" | "chromium_dataset";
         /** @enum {string} */
         SampleMultiplexing: "cellplex" | "flex_barcode" | "flex_oligonucleotide_barcode" | "hashtag" | "on_chip_multiplexing" | "singleplex";
         /** @description A simple comparison operator. */
@@ -9565,6 +9736,16 @@ export interface components {
             /** Format: uuid */
             owner_id: string;
             owner_is_staff: boolean;
+        };
+        SavedPersonRecord: {
+            email?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            institution_id: string;
+            is_staff: boolean;
+            name: string;
+            orcid?: string | null;
         };
         /** @enum {string} */
         Species: "ambystoma_mexicanum" | "canis_familiaris" | "callithrix_jacchus" | "drosophila_melanogaster" | "gasterosteus_aculeatus" | "homo_sapiens" | "mus_musculus" | "rattus_norvegicus" | "sminthopsis_crassicaudata";
@@ -10360,6 +10541,7 @@ export type ApiKeyPredicate = components['schemas']['ApiKeyPredicate'];
 export type ApiKeyPredicateFilter = components['schemas']['ApiKeyPredicateFilter'];
 export type ApiKeyPredicateQuery = components['schemas']['ApiKeyPredicateQuery'];
 export type ApiKeyUpdate = components['schemas']['ApiKeyUpdate'];
+export type AppFeedbackDetailed = components['schemas']['AppFeedbackDetailed'];
 export type ArrayOfLibraryTypeOperator = components['schemas']['Array_of_LibraryTypeOperator'];
 export type AuthAccount = components['schemas']['AuthAccount'];
 export type AuthError = components['schemas']['AuthError'];
@@ -10454,6 +10636,7 @@ export type Nanogram = components['schemas']['Nanogram'];
 export type NanogramConcentration = components['schemas']['NanogramConcentration'];
 export type NewAccount = components['schemas']['NewAccount'];
 export type NewApiKey = components['schemas']['NewApiKey'];
+export type NewAppFeedback = components['schemas']['NewAppFeedback'];
 export type NewBotAccount = components['schemas']['NewBotAccount'];
 export type NewCdna = components['schemas']['NewCdna'];
 export type NewChromiumAssay = components['schemas']['NewChromiumAssay'];
@@ -10537,6 +10720,7 @@ export type Resource = components['schemas']['Resource'];
 export type SampleMultiplexing = components['schemas']['SampleMultiplexing'];
 export type SampleMultiplexingOperator = components['schemas']['SampleMultiplexingOperator'];
 export type SavedApiKeyRecord = components['schemas']['SavedApiKeyRecord'];
+export type SavedPersonRecord = components['schemas']['SavedPersonRecord'];
 export type Species = components['schemas']['Species'];
 export type SpeciesOperator = components['schemas']['SpeciesOperator'];
 export type SpecimenCompact = components['schemas']['SpecimenCompact'];
@@ -10629,7 +10813,7 @@ export const picogramValues: ReadonlyArray<FlattenedDeepRequired<components>["sc
 export const predesignedPanelTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PredesignedPanelType"]> = ["predesigned"];
 export const projectFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProjectField"]> = ["id", "name", "created_by", "started_at", "ended_at"];
 export const referencePackageProviderValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ReferencePackageProvider"]> = ["10x Genomics", "custom"];
-export const resourceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Resource"]> = ["institution", "person", "account", "project", "specimen", "assay_constant_data", "reference_data", "chromium_experimental_data", "chromium_dataset"];
+export const resourceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Resource"]> = ["app_feedback", "institution", "person", "account", "project", "specimen", "assay_constant_data", "reference_data", "chromium_experimental_data", "chromium_dataset"];
 export const sampleMultiplexingValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SampleMultiplexing"]> = ["cellplex", "flex_barcode", "flex_oligonucleotide_barcode", "hashtag", "on_chip_multiplexing", "singleplex"];
 export const speciesValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Species"]> = ["ambystoma_mexicanum", "canis_familiaris", "callithrix_jacchus", "drosophila_melanogaster", "gasterosteus_aculeatus", "homo_sapiens", "mus_musculus", "rattus_norvegicus", "sminthopsis_crassicaudata"];
 export const specimenFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SpecimenField"]> = ["id", "readable_id", "name", "submitted_by", "project_id", "received_or_created_at", "parent_specimen_id", "species", "host_species", "given_at", "given_by", "given_to", "type", "embedded_in", "fixative", "thermal_preservation_method", "tissue", "additional_data"];

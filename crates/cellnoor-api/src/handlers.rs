@@ -15,6 +15,7 @@ use crate::{
 
 pub mod accounts;
 pub mod api_keys;
+pub mod app_feedback;
 pub mod bot_accounts;
 pub mod cdna;
 pub mod chromium_datasets;

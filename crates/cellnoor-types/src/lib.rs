@@ -8,6 +8,7 @@ pub use simple_links::SimpleLinks;
 pub mod absolute_url;
 pub mod account;
 pub mod api_key;
+pub mod app_feedback;
 pub mod bot_account;
 pub mod cdna;
 pub mod chromium_dataset;

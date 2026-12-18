@@ -11,6 +11,7 @@ pub enum Action {
 #[sql_enum]
 #[cfg_attr(feature = "postgres-types", postgres(name = "resource"))]
 pub enum Resource {
+    AppFeedback,
     Institution,
     Person,
     Account,
