@@ -17,7 +17,8 @@ pub async fn index_app_feedback(
 pub(in super::super) async fn select_app_feedback(
     tx: &db::Transaction<'_>,
 ) -> Result<Vec<AppFeedbackDetailed>, DbError> {
-    static SELECT_APP_FEEDBACK: &str = "select app_feedback_detailed from app_feedback_detailed order by (app_feedback).created_at desc";
+    static SELECT_APP_FEEDBACK: &str = "select app_feedback_detailed from app_feedback_detailed \
+                                        order by (app_feedback).created_at desc";
 
     tx.query_into(&Sql::new(SELECT_APP_FEEDBACK, Vec::new()))
         .await

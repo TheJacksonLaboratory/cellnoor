@@ -46,7 +46,8 @@ pub(crate) async fn insert_test_app_feedback(
 
     insert_app_feedback(tx, &new).await?;
 
-    // The insert is visible to `select_app_feedback` only if `tx`'s user is staff
+    // The insert is visible to `select_app_feedback` only if `tx`'s user is
+    // staff
     let inserted = select_app_feedback(tx)
         .await?
         .into_iter()
