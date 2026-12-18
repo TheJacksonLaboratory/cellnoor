@@ -9,6 +9,7 @@ use crate::state::AppState;
 
 mod accounts;
 mod api_keys;
+mod app_feedback;
 mod bot_accounts;
 mod cdna;
 mod chromium_datasets;
@@ -37,6 +38,7 @@ pub fn router() -> (OpenApi, Router<AppState>) {
                 .with_title("cellnoor RESTful API")
                 .axum_handler()),
         )
+        .nest("/app-feedback", app_feedback::router())
         .nest("/institutions", institutions::router())
         .nest("/people", people::router())
         .nest("/accounts", accounts::router())

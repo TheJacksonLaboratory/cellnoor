@@ -12,15 +12,19 @@
 	let {
 		permissions,
 		grant,
-		revoke
+		revoke,
+		resources = resourceValues,
+		hidden = []
 	}: {
 		permissions: Permission[];
 		grant: (permissions: Permission[]) => Mutation;
 		revoke: (permissions: Permission[]) => Mutation;
+		resources?: readonly Resource[];
+		hidden?: Permission[];
 	} = $props();
 
-	const has = (resource: Resource, action: Action) =>
-		permissions.some((p) => p.resource === resource && p.action === action);
+	const includes = (list: Permission[], resource: Resource, action: Action) =>
+		list.some((p) => p.resource === resource && p.action === action);
 
 	async function toggle(input: HTMLInputElement, permission: Permission) {
 		const granted = input.checked;
@@ -42,17 +46,19 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#each resourceValues as resource (resource)}
+			{#each resources as resource (resource)}
 				<tr>
 					<th scope="row">{formatLabel(resource)}</th>
 					{#each actionValues as action (action)}
 						<td>
-							<input
-								type="checkbox"
-								aria-label="{formatEnum(action)} {formatEnum(resource)}"
-								checked={has(resource, action)}
-								onchange={(e) => toggle(e.currentTarget, { resource, action })}
-							/>
+							{#if !includes(hidden, resource, action)}
+								<input
+									type="checkbox"
+									aria-label="{formatEnum(action)} {formatEnum(resource)}"
+									checked={includes(permissions, resource, action)}
+									onchange={(e) => toggle(e.currentTarget, { resource, action })}
+								/>
+							{/if}
 						</td>
 					{/each}
 				</tr>

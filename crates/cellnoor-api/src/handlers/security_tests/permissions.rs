@@ -2,6 +2,7 @@ use std::{assert_matches, fmt::Debug};
 
 use cellnoor_types::{
     account::NewAccount,
+    app_feedback::NewAppFeedback,
     permission::{Action, Permission, Resource},
     person::PersonUpdate,
     project::ProjectQuery,
@@ -14,6 +15,7 @@ use crate::{
     db::{self, DbError, Sql},
     handlers::{
         accounts::create::insert_account,
+        app_feedback::create::{insert_app_feedback, insert_test_app_feedback},
         bot_accounts::{index::select_bot_accounts, index_detailed::select_bot_accounts_detailed},
         cdna::index_detailed::select_cdna_detailed,
         chromium_datasets::index_detailed::select_chromium_datasets_detailed,
@@ -574,4 +576,67 @@ async fn nonstaff_cannot_grant_permissions_to_people() {
             .unwrap_err(),
         DbError::PermissionDenied { .. }
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn nonstaff_can_create_app_feedback() {
+    let user_id = create_test_user().await;
+
+    let mut client = db_client_as_user(user_id).await;
+    let tx = client.begin().await.unwrap();
+
+    insert_app_feedback(
+        &tx,
+        &NewAppFeedback {
+            feedback: "best app ever".to_owned(),
+        },
+    )
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_staff_can_read_app_feedback() {
+    let mut admin = db_client_as_admin().await;
+    let tx = admin.begin().await.unwrap();
+
+    insert_test_app_feedback(&tx).await.unwrap();
+
+    tx.commit().await.unwrap();
+
+    let mut client = db_client_as_user(create_test_user().await).await;
+    let tx = client.begin().await.unwrap();
+
+    assert_eq!(count_rows(&tx, "app_feedback").await, 0);
+
+    let mut client = db_client_as_user(create_test_user_with(true, Vec::new()).await).await;
+    let tx = client.begin().await.unwrap();
+
+    assert_ne!(count_rows(&tx, "app_feedback").await, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_staff_with_permission_can_delete_app_feedback() {
+    let mut admin = db_client_as_admin().await;
+    let tx = admin.begin().await.unwrap();
+
+    let feedback = insert_test_app_feedback(&tx).await.unwrap();
+
+    tx.commit().await.unwrap();
+
+    let id = feedback.feedback.id;
+
+    let mut client = db_client_as_user(create_test_user_with(true, Vec::new()).await).await;
+    let tx = client.begin().await.unwrap();
+
+    assert_eq!(
+        tx.delete::<NewAppFeedback>(id).await.unwrap_err(),
+        DbError::ResourceNotFound
+    );
+
+    let user_id = create_test_user_with(true, may(Resource::AppFeedback, &[Action::Delete])).await;
+    let mut client = db_client_as_user(user_id).await;
+    let tx = client.begin().await.unwrap();
+
+    tx.delete::<NewAppFeedback>(id).await.unwrap();
 }

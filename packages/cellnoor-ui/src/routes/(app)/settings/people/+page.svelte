@@ -75,6 +75,10 @@
 					/>
 					<PermissionGrid
 						permissions={person.permissions}
+						hidden={[
+							{ resource: 'app_feedback', action: 'create' },
+							{ resource: 'app_feedback', action: 'update' }
+						]}
 						grant={(body) =>
 							cellnoorClient.POST('/people/{id}/permissions', {
 								params: { path: { id: person.id } },

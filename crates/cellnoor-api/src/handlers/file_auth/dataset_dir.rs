@@ -13,7 +13,7 @@ use crate::{
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema, strum::Display)]
 #[serde(rename_all = "kebab-case")]
 #[schemars(inline)]
-#[strum(serialize_all = "snake_case")]
+#[strum(serialize_all = "kebab-case")]
 pub(super) enum DatasetType {
     ChromiumDatasets,
 }
