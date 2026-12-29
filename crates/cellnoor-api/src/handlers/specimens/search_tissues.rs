@@ -37,8 +37,9 @@ async fn select_matching_tissues(
 ) -> Result<Vec<NonemptyString>, DbError> {
     let (query, params) = match &search_term {
         Some(s) => (
-            "select distinct tissue, similarity(tissue, $1) as sml from specimen where tissue %> \
-             $1 order by sml desc",
+            "select distinct tissue, word_similarity($1, tissue) as word_sml, similarity($1, \
+             tissue) as sml from specimen where word_similarity($1, tissue) > 0.25 order by \
+             word_sml desc, sml desc limit 50",
             vec![s as &(dyn ToSql + Sync)],
         ),
         None => (

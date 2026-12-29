@@ -3,6 +3,7 @@
 	import FilterGroup from './FilterGroup.svelte';
 	import MultiSelectFilter from './MultiSelectFilter.svelte';
 	import TagInput from './TagInput.svelte';
+	import TissueFilter from './TissueFilter.svelte';
 	import DateRange from './DateRange.svelte';
 	import * as options from './options.ts';
 	import { SpecimenFormFieldName } from './specimen.ts';
@@ -38,7 +39,7 @@
 		label="Thermal preservation method"
 		options={options.thermalPreservationMethods}
 	/>
-	<TagInput name={SpecimenFormFieldName.Tissue} label="Tissue" />
+	<TissueFilter />
 	<DateRange
 		from={SpecimenFormFieldName.ReceivedFrom}
 		to={SpecimenFormFieldName.ReceivedTo}

@@ -9,13 +9,17 @@
 		label,
 		options,
 		value = $bindable(),
-		onValueChange
+		emptyText = 'No matching options',
+		onValueChange,
+		onsearch
 	}: {
 		name?: string;
 		label: string;
 		options: Map<string, string>;
 		value: string[];
+		emptyText?: string;
 		onValueChange?: (value: string[]) => void;
+		onsearch?: (term: string) => void;
 	} = $props();
 
 	const id = $props.id();
@@ -23,7 +27,9 @@
 	let searchValue = $state('');
 
 	const filteredOptions = $derived(
-		[...options].filter(([, optText]) => optText.toLowerCase().includes(searchValue.toLowerCase()))
+		[...options].filter(
+			([, optText]) => onsearch || optText.toLowerCase().includes(searchValue.toLowerCase())
+		)
 	);
 </script>
 
@@ -36,7 +42,10 @@
 				{id}
 				autocomplete="off"
 				class="input"
-				oninput={(e) => (searchValue = e.currentTarget.value)}
+				oninput={(e) => {
+					searchValue = e.currentTarget.value;
+					onsearch?.(searchValue);
+				}}
 			/>
 			<Combobox.Trigger class="button" aria-label="Show {label} options">
 				<ChevronDown size="1em" />
@@ -58,7 +67,7 @@
 						{/snippet}
 					</Combobox.Item>
 				{:else}
-					<div class="empty muted">No matching options</div>
+					<div class="empty muted">{emptyText}</div>
 				{/each}
 			</Combobox.Content>
 		</Combobox.Portal>
