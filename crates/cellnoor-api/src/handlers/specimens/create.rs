@@ -158,9 +158,7 @@ where
     use jiff::Timestamp;
     use postgres_types::Json;
 
-    use crate::{
-        handlers::projects::create::insert_test_project, state::dev_util::ToNonemptyString,
-    };
+    use crate::handlers::projects::create::insert_test_project;
 
     let (_, inserted_project) = insert_test_project(tx, |_| ()).await?;
     let SavedProjectRecordDetailed { project, members } = inserted_project.record;
@@ -176,7 +174,7 @@ where
                 project_id: project.id,
                 species: Species::MusMusculus,
                 host_species: None,
-                tissue: "tissue".to_nonempty_string(),
+                tissue: crate::db::dummy_data::random_name_for("tissue"),
             },
             variable_fields: SpecimenVariableFields::Block(BlockFields::CarboxymethylCellulose {
                 fixative: None,

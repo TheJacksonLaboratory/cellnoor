@@ -17,7 +17,8 @@ use crate::{
         delete_resource,
         specimens::{
             create_specimen, create_specimen_measurement, index_specimens,
-            index_specimens_detailed, remove_specimen_measurements, show_specimen, update_specimen,
+            index_specimens_detailed, remove_specimen_measurements, search_tissues, show_specimen,
+            update_specimen,
         },
     },
     state::AppState,
@@ -29,6 +30,7 @@ pub(super) fn router() -> ApiRouter<AppState> {
         .api_route("/detailed", get(index_specimens_detailed_simple))
         .api_route("/search", post(index_specimens))
         .api_route("/search/detailed", post(index_specimens_detailed))
+        .api_route("/tissues", get(search_tissues))
         .nest("/{id}", id_router())
 }
 
