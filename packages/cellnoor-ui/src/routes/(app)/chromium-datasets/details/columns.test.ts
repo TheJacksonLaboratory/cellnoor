@@ -6,7 +6,8 @@ import type {
 
 mock.module('$app/paths', () => ({ resolve: (route: string) => route }));
 
-const { datasetAttributes, libraryMetricViews, specimenMetricViews, uniqueLibraries } = await import('./columns.ts');
+const { datasetAttributes, libraryMetricViews, specimenMetricViews, uniqueLibraries } =
+	await import('./columns.ts');
 
 type Dataset = ChromiumDatasetDetailed;
 
@@ -14,7 +15,13 @@ const metrics = (specimen_name: string, renamed_metrics: KeySpecimenMetrics['ren
 	({ specimen_id: specimen_name, specimen_name, renamed_metrics }) as KeySpecimenMetrics;
 
 const dataset = (fields: Partial<Dataset>) =>
-	({ specimens: [], libraries: [], key_specimen_metrics: {}, key_library_metrics: {}, ...fields }) as Dataset;
+	({
+		specimens: [],
+		libraries: [],
+		key_specimen_metrics: {},
+		key_library_metrics: {},
+		...fields
+	}) as Dataset;
 
 describe('specimenMetricViews', () => {
 	test('makes one view per library type, in the API order of library types', () => {

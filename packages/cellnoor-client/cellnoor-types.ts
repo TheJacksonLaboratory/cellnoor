@@ -3856,6 +3856,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/specimens/tissues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    trgm_similar_to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string[];
+                    };
+                };
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthError"];
+                    };
+                };
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DbError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/specimens/{id}": {
         parameters: {
             query?: never;
@@ -10395,6 +10447,9 @@ export interface components {
             preservation_state: "thermally_preserved";
             thermal_preservation_method: components["schemas"]["ThermalPreservationMethod"];
         };
+        TissueQuery: {
+            trgm_similar_to?: string | null;
+        };
         TransposedCsvRow: {
             Category: string;
             "Group Name": string;
@@ -10769,6 +10824,7 @@ export type ThermalPreservationMethod = components['schemas']['ThermalPreservati
 export type ThermalPreservationMethodOperator = components['schemas']['ThermalPreservationMethodOperator'];
 export type TimestampOperator = components['schemas']['TimestampOperator'];
 export type TissueFields = components['schemas']['TissueFields'];
+export type TissueQuery = components['schemas']['TissueQuery'];
 export type TransposedCsvRow = components['schemas']['TransposedCsvRow'];
 export type UpdateChromiumDatasetError = components['schemas']['UpdateChromiumDatasetError'];
 export type UuidOperator = components['schemas']['UuidOperator'];

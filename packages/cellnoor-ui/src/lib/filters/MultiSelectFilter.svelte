@@ -7,11 +7,15 @@
 	let {
 		name,
 		label,
-		options
+		options,
+		emptyText,
+		onsearch
 	}: {
 		name: StringEnum<T>;
 		label: string;
 		options: Map<string, string>;
+		emptyText?: string;
+		onsearch?: (term: string) => void;
 	} = $props();
 
 	let value = $derived(page.url.searchParams.getAll(name));
@@ -19,4 +23,12 @@
 	const submitForm = getFormSubmissionFn();
 </script>
 
-<MultiSelect {name} {label} {options} bind:value onValueChange={submitForm} />
+<MultiSelect
+	{name}
+	{label}
+	{options}
+	{emptyText}
+	bind:value
+	onValueChange={submitForm}
+	{onsearch}
+/>
