@@ -16,14 +16,21 @@
 		projects: Map<string, ProjectCompact>;
 		selected: SvelteSet<string>;
 	} = $props();
+
+	// Dataset names are taken from the paths of the delivery folders. These have the form {LIBRARY_IDS}_{SPECIMEN_NAME}, where {SPECIMEN_NAME} has a higher probability of being user-identifiable. As such, we omit the noisy library ID.
+	// TODO: write a test for this
+	function cleanDatasetName(datasetName: string) {
+		return datasetName.split('_').slice(1).join('_');
+	}
 </script>
 
 <ul class="divided">
 	{#each datasets as ds (ds.id)}
 		{const { id, species, project_id } = $derived(ds)}
 		{const project = $derived(projects.get(project_id))}
+		<!-- Datasets  -->
 		<ListRow
-			title={ds.name}
+			title={cleanDatasetName(ds.name)}
 			href={resolve(`/(app)/chromium-datasets/details?ids=${id}`)}
 			subtitle={project?.name}
 			subtitleHref={project && resolve('/(app)/projects/[id]', { id: project_id })}
