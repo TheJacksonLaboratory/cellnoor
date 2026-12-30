@@ -88,6 +88,7 @@ pub struct ChromiumDatasetUi {
     pub species: Species,
     pub project_id: Uuid,
     pub specimen_names: Vec<NonemptyString>,
+    pub specimen_tissues: Vec<NonemptyString>,
 }
 
 #[base_model]

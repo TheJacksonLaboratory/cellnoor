@@ -8620,6 +8620,7 @@ export interface components {
             project_id: string;
             species: components["schemas"]["Species"];
             specimen_names: string[];
+            specimen_tissues: string[];
         };
         ChromiumRunCompact: {
             additional_data?: unknown;

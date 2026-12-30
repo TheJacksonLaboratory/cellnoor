@@ -45,6 +45,7 @@ fn map_ui_row(row: &Row) -> ChromiumDatasetUi {
         species: row.get("species"),
         project_id: row.get("project_id"),
         specimen_names: row.get("specimen_names"),
+        specimen_tissues: row.get("specimen_tissues"),
     }
 }
 
@@ -97,6 +98,14 @@ mod test {
         specimen_names.sort();
         specimen_names.dedup();
 
+        let mut specimen_tissues: Vec<_> = inserted
+            .specimens
+            .iter()
+            .map(|s| s.specimen.record.tissue.clone())
+            .collect();
+        specimen_tissues.sort();
+        specimen_tissues.dedup();
+
         let expected = ChromiumDatasetUi {
             id: *inserted.record.id,
             name: inserted.record.name.clone(),
@@ -106,6 +115,7 @@ mod test {
             species: specimen.species.species,
             project_id: specimen.project_id,
             specimen_names,
+            specimen_tissues,
         };
 
         assert_eq!(datasets.len(), 1);
